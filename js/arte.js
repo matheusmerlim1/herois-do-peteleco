@@ -168,11 +168,15 @@ const FUNDO = { gosma: '#23452a', goblin: '#5a3c22', orc: '#6b2d22', morcego: '#
 
 const guardados = new Map();
 // Disco pronto num canvas quadrado. Borda lisa e clara = herói; borda escura com rebites = monstro.
-export function disco(tipo, px) {
+export function disco(tipo, px, apagado = false) {
   px = Math.max(8, Math.round(px));
-  const chave = tipo + px;
+  const chave = tipo + px + apagado;
   if (guardados.has(chave)) return guardados.get(chave);
   const cv = document.createElement('canvas'); cv.width = cv.height = px;
+  if (apagado) {
+    const a = cv.getContext('2d'); a.filter = 'saturate(.3) brightness(.78)'; a.drawImage(disco(tipo, px), 0, 0);
+    guardados.set(chave, cv); return cv;
+  }
   const c = cv.getContext('2d'), heroi = HEROIS[tipo];
   c.translate(px / 2, px / 2); c.scale(px / 202, px / 202);
   bola(c, T, 0, 0, 100);

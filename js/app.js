@@ -66,7 +66,7 @@ function desenharMapa() {
       el('b', {}, aberta ? f.nome : 'Trancada'));
     b.style.left = q.x + '%'; b.style.top = q.y + 'px';
     if (aberta && p.estrelas[i]) b.append(estrelas(p.estrelas[i]));
-    b.onclick = () => aberta ? abrirFase(i) : abrir('Fase trancada', [el('p', {}, `Vença a fase ${i} para abrir esta.`), botoes(botao('Entendi', fechar))]);
+    b.onclick = () => { if (aberta) abrirFase(i); else b.querySelector('b').textContent = `Vença a fase ${i}`; };
     mapa.append(b);
   });
 }
@@ -95,7 +95,8 @@ function desenharHerois() {
     const info = el('div', {}, el('h3', {}, d.nome + ' ', el('small', {}, d.classe)), el('p', {}, d.resumo));
     const li = el('li', { className: n ? '' : 'trancado' }, retrato(h, 76), info);
     if (!n) { info.append(el('p', { className: 'numeros' }, `Vença a fase ${FASES.findIndex(f => f.libera === h) + 1} para chamar.`)); return li; }
-    info.append(el('p', { className: 'numeros' }, `Nível ${n} · Vida ${atributo(d.hp, n)} · Ataque ${atributo(d.atq, n)}`));
+    const sobe = base => n < P.NIVEL_MAX ? el('span', { className: 'sobe' }, `+${atributo(base, n + 1) - atributo(base, n)}`) : '';
+    info.append(el('p', { className: 'numeros' }, `Nível ${n} · Vida ${atributo(d.hp, n)} `, sobe(d.hp), ` · Ataque ${atributo(d.atq, n)} `, sobe(d.atq)));
     const ac = el('div', { className: 'acoes' });
     if (n < P.NIVEL_MAX) {
       const t = botao('Treinar ', () => { if (P.treinar(p, h)) { som.tocar('furia'); salvar(); atualizar(); $(`#treinar-${h}`)?.focus(); } }, 'curto');
@@ -194,7 +195,11 @@ function irPara(aba) {
     s ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   }
 }
-function atualizar() { $('#ouro-n').textContent = p.ouro; desenharMapa(); desenharHerois(); }
+function atualizar() {
+  $('#ouro-n').textContent = p.ouro; desenharMapa(); desenharHerois();
+  const n = Object.values(p.niveis).filter(x => x < P.NIVEL_MAX && p.ouro >= P.custo(x)).length, av = $('#aviso-treino');
+  av.hidden = !n; av.textContent = n; av.setAttribute('aria-label', `${n} podem treinar`);
+}
 
 $('#abas').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -207,12 +212,12 @@ for (const t in OBSTACULOS) {
   c.scale(3, 3); obstaculo(c, { tipo: t, x: 22, y: 21, r: 16 }, 0);
   $('#lista-obstaculos').append(el('li', {}, cv, el('span', {}, el('b', {}, OBSTACULOS[t].nome + ': '), OBSTACULOS[t].resumo)));
 }
-for (const k of ['som', 'vibrar']) {
+for (const k of ['som', 'vibrar', 'efeitos']) {
   const op = $('#op-' + k); op.checked = p[k];
-  op.onchange = () => { p[k] = op.checked; som.ajustar(p.som, p.vibrar); som.acordar(); salvar(); };
+  op.onchange = () => { p[k] = op.checked; som.ajustar(p.som, p.vibrar); tela.efeitos(p.efeitos); som.acordar(); salvar(); };
 }
 $('#apagar').onclick = () => abrir('Apagar todo o progresso?', [el('p', {}, 'Fases, estrelas, ouro e heróis voltam ao começo. Não dá para desfazer.'),
-  botoes(botao('Apagar', () => { p = { ...P.novo(), som: p.som, vibrar: p.vibrar }; salvar(); fechar(); atualizar(); irPara('trilha'); irParaAtual(); }), botao('Cancelar', fechar, 'fraco'))]);
+  botoes(botao('Apagar', () => { p = { ...P.novo(), som: p.som, vibrar: p.vibrar, efeitos: p.efeitos }; salvar(); fechar(); atualizar(); irPara('trilha'); irParaAtual(); }), botao('Cancelar', fechar, 'fraco'))]);
 document.addEventListener('keydown', e => {
   if ($('#batalha').hidden || janela.open) return;
   if (/^[1-4]$/.test(e.key)) tela.escolherHeroi(+e.key);
@@ -228,7 +233,7 @@ window.voltar = () => {
   if ($('#trilha').hidden) { irPara('trilha'); irParaAtual(); return true; }
   return false;
 };
-som.ajustar(p.som, p.vibrar);
+som.ajustar(p.som, p.vibrar); tela.efeitos(p.efeitos);
 document.fonts.load("20px 'Lilita One'");
 atualizar(); irParaAtual();
 window.jogo = { tela, jogar }; // usado pelos testes de tela

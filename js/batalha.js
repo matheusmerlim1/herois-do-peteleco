@@ -232,23 +232,28 @@ function passarVez(b) {
   avisar(b, 'vez', { time: b.vez });
 }
 
-// Caminho do disco até o primeiro toque em outro disco (linha de mira).
+// Caminho do disco até o primeiro choque (linha de mira) e para onde cada um vai depois dele.
+// Quem atravessa só para a linha num aliado; "furados" são os monstros no caminho.
 export function preverCaminho(b, id, ang, forca, limite = 300) {
-  const c = clonar(b), pts = [];
-  if (!lancar(c, id, ang, forca)) return { pts, alvo: 0 };
+  const c = clonar(b), pts = [], furados = [];
+  if (!lancar(c, id, ang, forca)) return { pts, furados, alvo: 0 };
   const d = c.discos.find(x => x.id === id);
   for (let i = 0; i < limite; i++) {
     mover(d);
     if (!andando(d)) break;
     pts.push([d.x, d.y]);
-    const alvo = c.discos.find(x => x !== d && x.vivo && longe(x, d) < x.r + d.r);
-    if (alvo) return { pts, alvo: alvo.id };
+    const alvo = c.discos.find(x => x !== d && x.vivo && !furados.includes(x.id) && longe(x, d) < x.r + d.r);
+    if (alvo && d.efeito === 'atravessa' && alvo.time !== d.time && rapidez(d) > 110) { furados.push(alvo.id); d.vx *= .93; d.vy *= .93; }
+    else if (alvo) {
+      chocar(d, alvo, d.m, alvo.m * (alvo.time === d.time ? 1 : 2));
+      return { pts, furados, alvo: alvo.id, volta: [d.vx, d.vy], empurra: [alvo.vx, alvo.vy] };
+    }
     for (const o of c.obs) {
       if (!o.vivo || longe(d, o) >= d.r + o.r) continue;
-      if (o.tipo === 'barril') return { pts, alvo: 0 };
+      if (o.tipo === 'barril') return { pts, furados, alvo: 0 };
       quicarFixo(d, o, o.tipo === 'mola' ? 1.45 : .97);
     }
     quicarParede(d, c.arena);
   }
-  return { pts, alvo: 0 };
+  return { pts, furados, alvo: 0 };
 }

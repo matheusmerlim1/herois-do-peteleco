@@ -124,6 +124,12 @@ test('a mira prevista bate com o lançamento real', () => {
   const d = c.discos[2], u = p.pts.at(-2);
   assert.ok(Math.hypot(d.x - u[0], d.y - u[1]) < 8);
 });
+test('mira: mostra o rumo depois do choque, e a do ladino atravessa', () => {
+  const b = cena([['guerreiro', 200, 450]], [['orc', 200, 250]]), m = preverCaminho(b, 1, CIMA, 1);
+  assert.ok(m.alvo === 2 && m.volta[1] > 0 && m.empurra[1] < 0);
+  const l = cena([['ladino', 200, 450]], [['orc', 200, 300], ['orc', 200, 200]]);
+  assert.deepEqual(preverCaminho(l, 1, CIMA, 1).furados, [2, 3]);
+});
 test('IA escolhe jogada válida', () => {
   const b = criarBatalha(FASES[14], INICIAL);
   lancar(b, 1, 1, .1); rodar(b); assert.equal(b.vez, MONSTRO);
