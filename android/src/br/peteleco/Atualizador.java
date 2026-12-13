@@ -35,6 +35,7 @@ final class Atualizador {
     private final Aviso aviso;
     private final SharedPreferences caixa;
     private volatile int sessao = -1;
+    private volatile boolean ocupado, conferido;
 
     private final BroadcastReceiver resposta = new BroadcastReceiver() {
         @SuppressWarnings("deprecation")
@@ -70,12 +71,15 @@ final class Atualizador {
         return notas;
     }
 
-    void procurar() {
+    /** Também é chamado ao voltar para o app: se antes não havia internet, tenta de novo. */
+    synchronized void procurar() {
+        if (ocupado || conferido || sessao >= 0) return;
+        ocupado = true;
         new Thread(() -> {
             try {
                 JSONObject r = new JSONObject(new String(ler(RELEASE), "UTF-8"));
                 String nova = r.getString("tag_name").replaceFirst("^v", "");
-                if (!maior(nova, versao())) return;
+                if (!maior(nova, versao())) { conferido = true; return; }
                 JSONArray anexos = r.getJSONArray("assets");
                 for (int i = 0; i < anexos.length(); i++) {
                     JSONObject a = anexos.getJSONObject(i);
@@ -86,13 +90,14 @@ final class Atualizador {
                     preparar(apk);
                     String notas = r.optString("body", "");
                     caixa.edit().putString("versao", nova).putString("notas", notas).apply();
+                    conferido = true;
                     aviso.pronta(nova, notas);
                     return;
                 }
             } catch (Exception e) {
                 // sem internet ou GitHub fora do ar: joga a versão instalada e tenta na próxima abertura
                 android.util.Log.w("Peteleco", "atualizacao: " + e);
-            }
+            } finally { ocupado = false; }
         }, "atualizador").start();
     }
 

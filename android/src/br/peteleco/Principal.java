@@ -84,6 +84,6 @@ public class Principal extends Activity {
         web.evaluateJavascript("window.voltar ? voltar() : false", r -> { if (!"true".equals(r)) finish(); });
     }
     @Override protected void onPause() { super.onPause(); web.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); atualizador.procurar(); }
     @Override protected void onDestroy() { atualizador.encerrar(); web.destroy(); super.onDestroy(); }
 }

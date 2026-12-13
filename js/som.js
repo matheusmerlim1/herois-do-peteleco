@@ -1,9 +1,13 @@
 // Sons feitos na hora com WebAudio: nenhum arquivo de áudio.
-let ac = null, ligado = true, vibra = true, ruidoBuf = null;
-export function ajustar(som, vibrar) { ligado = som; vibra = vibrar; if (ac) som ? ac.resume() : ac.suspend(); }
+let ac = null, ligado = true, comMusica = true, vibra = true, ruidoBuf = null;
+export function ajustar({ som, musica, vibrar }) {
+  ligado = som; comMusica = musica; vibra = vibrar;
+  if (volume) volume.gain.setTargetAtTime(musica ? VOLUME : 0, ac.currentTime, .08);
+  if (ac && !som && !musica) ac.suspend(); else acordar();
+}
 export function acordar() {
-  if (!ligado) return;
-  try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch { ac = null; }
+  if ((!ligado && !comMusica) || !navigator.userActivation?.hasBeenActive) return; // o navegador só libera som depois de um toque
+  try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); tocarMusica(); } catch { ac = null; }
 }
 export function dormir() { ac?.suspend(); }
 function nota(f1, f2, dur, vol, tipo = 'sine', quando = 0) {
@@ -40,5 +44,47 @@ const SONS = {
   derrota: () => [392, 330, 262].forEach((f, i) => nota(f, f * .97, .35, .18, 'triangle', i * .2)),
   clique: () => nota(520, 420, .05, .1, 'triangle'),
 };
+// ---------- música: uma melodia própria por região, tocada nota a nota ----------
+// cada compasso tem 8 tempos; 0 = silêncio; números são notas MIDI
+const VOLUME = .5;
+const TEMAS = [
+  { bpm: 108, onda: 'triangle', baixo: [43, 40, 48, 50, 43, 40, 48, 50], terca: [4, 3, 4, 4, 4, 3, 4, 4], canto: [
+    74,0,79,0,78,76,74,0, 71,0,76,0,74,71,69,0, 72,0,76,0,79,0,76,74, 69,0,74,0,78,0,74,0,
+    74,79,83,0,81,79,78,0, 76,0,79,0,76,74,71,0, 72,74,76,0,74,72,71,0, 69,0,71,72,74,0,0,0] },
+  { bpm: 80, onda: 'sine', baixo: [40, 48, 45, 47, 40, 48, 45, 47], terca: [3, 4, 3, 4, 3, 4, 3, 4], canto: [
+    76,0,0,75,76,0,71,0, 72,0,0,71,72,0,67,0, 69,0,72,0,76,0,74,72, 71,0,0,0,75,0,71,0,
+    79,0,78,76,0,71,0,0, 76,0,74,72,0,67,0,0, 69,71,72,0,69,0,64,0, 71,0,0,0,0,0,0,0] },
+  { bpm: 128, onda: 'square', baixo: [38, 38, 46, 45, 38, 41, 46, 45], terca: [3, 3, 4, 4, 3, 4, 4, 4], canto: [
+    74,0,74,75,74,0,69,0, 74,0,74,77,75,74,72,0, 70,0,74,0,77,0,74,70, 69,0,73,0,76,0,73,0,
+    81,0,79,77,76,0,74,0, 77,0,76,74,72,0,69,0, 70,72,74,0,72,70,69,0, 73,0,0,0,69,0,0,0] },
+];
+let volume = null, tema = 0, tempo = 0, proxima = 0, relogio = 0;
+function som1(midi, t, dur, vol, onda) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = onda; o.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+  o.connect(g).connect(volume); o.start(t); o.stop(t + dur);
+}
+function tocarMusica() {
+  if (relogio) return;
+  volume = ac.createGain(); volume.gain.value = comMusica ? VOLUME : 0; volume.connect(ac.destination);
+  proxima = ac.currentTime + .1;
+  relogio = setInterval(() => {
+    if (ac.state !== 'running') return;
+    if (proxima < ac.currentTime) proxima = ac.currentTime + .05;
+    while (proxima < ac.currentTime + .5) {
+      const m = TEMAS[tema], passo = 30 / m.bpm, i = tempo % 64, c = i >> 3, b = i & 7, raiz = m.baixo[c];
+      if (comMusica) {
+        if (m.canto[i]) som1(m.canto[i], proxima, passo * 2.2, m.onda === 'square' ? .05 : .13, m.onda);
+        if (b === 0 || b === 4) som1(raiz, proxima, passo * 3, .2, 'triangle');
+        if (b === 3 || b === 6) som1(raiz + 7, proxima, passo * 1.6, .12, 'triangle');
+        if (b % 2) som1(raiz + 12 + [0, m.terca[c], 7, m.terca[c]][b >> 1], proxima, passo * 1.4, .05, 'triangle');
+      }
+      proxima += passo; tempo++;
+    }
+  }, 120);
+}
+export function musica(qual) { if (qual !== tema) { tema = qual; tempo = 0; } }
+
 export function tocar(nome, f = 1, n) { if (ligado && ac?.state === 'running') SONS[nome]?.(Math.min(1, f), n); }
 export function vibrar(ms) { if (vibra) try { navigator.vibrate?.(ms); } catch { /* aparelho sem vibração */ } }

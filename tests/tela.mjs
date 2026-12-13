@@ -15,8 +15,8 @@ try {
   assert.equal(await n.js(`jogo.tela.estado.jogadas`), 0);
   // puxão de verdade lança, e depois o monstro joga sozinho
   await n.puxar(q.x, q.y, q.x + 5, q.y - 120); await foto('mira'); await n.toque('touchEnd');
+  assert.ok(await n.js(`new Promise(r=>setTimeout(()=>r(jogo.tela.estado.discos[0].y<495),120))`), 'arrastar para cima lança para cima');
   await ate(`jogo.tela.estado.jogadas===2&&jogo.tela.minhaVez()`, 15);
-  assert.ok(await n.js(`jogo.tela.estado.discos[0].y<470`), 'arrastar para cima lança para cima');
   // quem já jogou não repete; tocar no cartão troca o herói
   await clicar(`document.querySelectorAll('#cartas button')[0]`); assert.notEqual(await n.js(`jogo.tela.selecionado`), 1);
   await clicar(`document.querySelectorAll('#cartas button')[3]`); assert.equal(await n.js(`jogo.tela.selecionado`), 4);
@@ -24,6 +24,11 @@ try {
   await n.js(`jogo.tela.estado.energia=100;jogo.tela.escolherHeroi(4)`); await clicar(`document.querySelector('#especial')`); await foto('especial');
   assert.equal(await n.js(`jogo.tela.estado.armado`), true); await clicar(`document.querySelector('#especial')`); assert.equal(await n.js(`jogo.tela.estado.armado`), false);
   await n.js(`jogo.tela.estado.energia=0`);
+  // engrenagem na batalha: pausa, muda e guarda a escolha
+  await clicar(`document.querySelector('.placar .engrenagem')`); await foto('config');
+  await clicar(`[...document.querySelectorAll('.ajustes label')].find(l=>l.textContent==='Música')`);
+  assert.equal(await n.js(`JSON.parse(localStorage['peteleco-v1']).musica`), false); await clicar(texto('Pronto'));
+  assert.equal(await n.js(`document.querySelector('#janela').open`), false);
   // pausa congela e continua
   await clicar(`document.querySelector('#pausar')`); await foto('pausa'); await clicar(texto('Continuar'));
   // vence: deixa os monstros por um fio e joga até acabar
@@ -46,6 +51,7 @@ try {
   await clicar(`document.querySelector('[data-aba=herois]')`); await foto('herois');
   await clicar(texto('Escalar')); await foto('troca'); await clicar(`document.querySelector('.trocas button')`);
   assert.equal(await n.js(`JSON.parse(localStorage['peteleco-v1']).equipe[0]`), 'mago');
+  await clicar(`document.querySelector('#topo .engrenagem')`); await foto('config2'); await clicar(texto('Pronto'));
   await clicar(`document.querySelector('[data-aba=ajuda]')`); await n.js(`document.querySelector('#ajuda').scrollTop=0`); await foto('ajuda');
   for (const i of [3, 9, 14]) { await n.js(`jogo.jogar(${i})`); await espera(500); await foto('fase' + (i + 1)); }
   // uma jogada forte na última fase, para ver os efeitos

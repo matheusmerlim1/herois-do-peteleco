@@ -125,7 +125,7 @@ function dizer(t) { // recado que fica um instante no lugar da dica
 const por = (e, t) => { if (e.textContent !== t) e.textContent = t; };
 
 function jogar(i) {
-  faseAtual = i; som.acordar();
+  faseAtual = i; som.musica(FASES[i].regiao); som.acordar();
   $('#batalha').hidden = false;
   for (const s of ['#topo', '#telas', '#abas']) $(s).inert = true;
   $('#b-nome').textContent = `${i + 1}. ${FASES[i].nome}`;
@@ -157,7 +157,7 @@ function atualizarBatalha() {
   por($('#dica'), !meu ? 'Toque num monstro para saber o que ele faz.' : b.jogadas === 0 && faseAtual === 0 ? 'Arraste o herói na direção do monstro e solte.' : HEROIS[d.tipo].resumo);
 }
 function sair() {
-  tela.parar(); $('#batalha').hidden = true;
+  tela.parar(); som.musica(0); $('#batalha').hidden = true;
   for (const s of ['#topo', '#telas', '#abas']) $(s).inert = false;
   atualizar(); irPara('trilha'); irParaAtual(); setTimeout(instalarSePronta, 400);
 }
@@ -218,12 +218,26 @@ for (const t in OBSTACULOS) {
   c.scale(3, 3); obstaculo(c, { tipo: t, x: 22, y: 21, r: 16 }, 0);
   $('#lista-obstaculos').append(el('li', {}, cv, el('span', {}, el('b', {}, OBSTACULOS[t].nome + ': '), OBSTACULOS[t].resumo)));
 }
-for (const k of ['som', 'vibrar', 'efeitos']) {
-  const op = $('#op-' + k); op.checked = p[k];
-  op.onchange = () => { p[k] = op.checked; som.ajustar(p.som, p.vibrar); tela.efeitos(p.efeitos); som.acordar(); salvar(); };
+// ---------- configurações (engrenagem) ----------
+const OPCOES = { musica: 'Música', som: 'Sons do jogo', vibrar: 'Vibração', efeitos: 'Tremor, clarões e câmera lenta' };
+const perguntarApagar = () => abrir('Apagar todo o progresso?', [el('p', {}, 'Fases, estrelas, ouro e heróis voltam ao começo. Não dá para desfazer.'),
+  botoes(botao('Apagar', () => { p = { ...P.novo(), som: p.som, musica: p.musica, vibrar: p.vibrar, efeitos: p.efeitos }; salvar(); fechar(); atualizar(); irPara('trilha'); irParaAtual(); }), botao('Cancelar', fechar, 'fraco'))]);
+function configurar() {
+  const lutando = !!tela.estado;
+  if (janela.open || tela.estado?.fim) return;
+  if (lutando) tela.pausar(true);
+  const seguir = () => { if (lutando) tela.pausar(false); };
+  const lista = Object.entries(OPCOES).map(([k, nome]) => {
+    const op = el('input', { type: 'checkbox', checked: p[k], onchange: () => {
+      p[k] = op.checked; som.ajustar(p); tela.efeitos(p.efeitos); salvar();
+      if (op.checked && k === 'som') som.tocar('cura'); if (op.checked && k === 'vibrar') som.vibrar(40);
+    } });
+    return el('label', {}, op, nome);
+  });
+  abrir('Configurações', [el('div', { className: 'ajustes' }, ...lista),
+    botoes(botao('Pronto', dispensar), ...(lutando ? [] : [botao('Apagar progresso', perguntarApagar, 'fraco')]))], seguir);
 }
-$('#apagar').onclick = () => abrir('Apagar todo o progresso?', [el('p', {}, 'Fases, estrelas, ouro e heróis voltam ao começo. Não dá para desfazer.'),
-  botoes(botao('Apagar', () => { p = { ...P.novo(), som: p.som, vibrar: p.vibrar, efeitos: p.efeitos }; salvar(); fechar(); atualizar(); irPara('trilha'); irParaAtual(); }), botao('Cancelar', fechar, 'fraco'))]);
+for (const b of document.querySelectorAll('.engrenagem')) b.onclick = () => { som.tocar('clique'); configurar(); };
 document.addEventListener('keydown', e => {
   if ($('#batalha').hidden || janela.open) return;
   if (/^[1-4]$/.test(e.key)) tela.escolherHeroi(+e.key);
@@ -259,7 +273,7 @@ if (window.App) {
   if (n) setTimeout(() => abrir(`Novidades da ${window.App.versao()}`, [listaNotas(n), botoes(botao('Jogar', fechar))]), 300);
   window.App.procurar();
 }
-som.ajustar(p.som, p.vibrar); tela.efeitos(p.efeitos);
+som.ajustar(p); tela.efeitos(p.efeitos);
 document.fonts.load("20px 'Lilita One'");
 atualizar(); irParaAtual();
 window.jogo = { tela, jogar }; // usado pelos testes de tela

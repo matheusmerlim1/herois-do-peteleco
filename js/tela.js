@@ -3,7 +3,7 @@ import { LARGURA, ALTURA, INIMIGOS, HEROIS } from './dados.js';
 import { criarBatalha, lancar, passo, disponiveis, preverCaminho, vivos, armar, HEROI } from './batalha.js';
 import { DT, rapidez } from './fisica.js';
 import { pensar } from './ia.js';
-import { disco, ARO, cenario, obstaculo } from './arte.js';
+import { disco, sombra, ARO, cenario, obstaculo } from './arte.js';
 import { tocar, vibrar } from './som.js';
 
 const PUXAO = 115, MINIMO = .14; // arrasto para força total; abaixo do mínimo, cancela
@@ -178,15 +178,15 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     v.hp = v.hp === null ? d.hp : v.hp + (d.hp - v.hp) * Math.min(1, dt * 9);
     v.pisca = Math.max(0, v.pisca - dt); v.amassa = Math.max(0, v.amassa - dt);
     const r = d.r * (d.vivo ? 1 + v.pisca * .9 : Math.max(0, v.some / .35)), pode = minhaVez() && d.time === HEROI && disponiveis(b).includes(d);
-    const im = disco(d.tipo, d.r * 2 * esc * dpr, d.time === HEROI && minhaVez() && !pode);
-    c.fillStyle = 'rgba(30,12,10,.3)'; circ(d.x + 3, d.y + 8, r); c.fill();
+    const px = d.r * 2 * esc * dpr, fosco = d.time === HEROI && minhaVez() && !pode;
+    const ls = r * 2.75; c.drawImage(sombra(d.r * 2.75 * esc * dpr), d.x - ls / 2 + 6, d.y - ls / 2 + 10, ls, ls);
     if (d.especial || (b.armado && minhaVez() && d.id === sel)) { // raios do especial
       c.save(); c.translate(d.x, d.y); if (!calmo()) c.rotate(agora * 1.6); c.beginPath();
       for (let i = 0; i < 28; i++) { const a = i * Math.PI / 14, q = r + (i % 2 ? 6 : 19); c.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
       c.closePath(); c.fillStyle = '#ffd23c'; c.fill(); c.lineWidth = 3; c.strokeStyle = TINTA; c.lineJoin = 'round'; c.stroke(); c.restore();
     }
     // lateral da peça, para o disco ter espessura
-    c.fillStyle = TINTA; circ(d.x, d.y + 4.5, r); c.fill(); c.fillStyle = d.time === HEROI ? '#2c6b2a' : '#6d1a1f'; circ(d.x, d.y + 3.5, r - 1.2); c.fill();
+    c.fillStyle = TINTA; circ(d.x, d.y + 5.5, r); c.fill(); c.fillStyle = d.time === HEROI ? '#1f5a2c' : '#6d1226'; circ(d.x, d.y + 4, r - 1.2); c.fill();
     if (pode) {
       const s = d.id === sel;
       c.lineWidth = s ? 4 : 2.5; c.strokeStyle = s ? '#fff' : 'rgba(255,255,255,.75)';
@@ -199,12 +199,13 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
       const q = v.amassa / .26, k = .24 * v.forca * q * Math.cos((1 - q) * 8);
       c.rotate(v.ang); c.scale(1 - k, 1 + k); c.rotate(-v.ang);
     } else if (!calmo() && vel > 450) { const a = Math.atan2(d.vy, d.vx), k = Math.min(.1, (vel - 450) / 5000); c.rotate(a); c.scale(1 + k, 1 - k); c.rotate(-a); }
-    c.drawImage(im, -r, -r, r * 2, r * 2);
+    c.drawImage(disco(d.tipo, px, fosco, 'base'), -r, -r, r * 2, r * 2);
     const falta = 1 - Math.max(0, v.hp / d.hpMax);
     if (falta > .005) { // a borda se apaga conforme a vida cai
       c.beginPath(); c.arc(0, 0, r * ARO.r / 101, -Math.PI / 2 - falta * Math.PI * 2, -Math.PI / 2);
-      c.lineWidth = r * .105; c.lineCap = 'butt'; c.strokeStyle = '#15090f'; c.stroke();
+      c.lineWidth = r * .125; c.lineCap = 'butt'; c.strokeStyle = '#15090f'; c.stroke();
     }
+    c.drawImage(disco(d.tipo, px, fosco, 'cima'), -r, -r, r * 2, r * 2);
     if (v.pisca > 0) { c.globalAlpha = v.pisca * (agitado() ? 4.5 : 1.5); c.fillStyle = '#fff'; circ(0, 0, r); c.fill(); c.globalAlpha = 1; }
     c.restore();
     if (!d.vivo) return;

@@ -9,13 +9,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/icone-192.png">
-<link rel="stylesheet" href="css/estilo.css?v=5">
+<link rel="stylesheet" href="css/estilo.css?v=7">
 </head>
 <body>
 <div id="app">
   <header id="topo">
     <h1>Heróis do Peteleco</h1>
     <p id="ouro"><span class="moeda" aria-hidden="true"></span><span class="so-leitor">Ouro: </span><b id="ouro-n">0</b></p>
+    <button type="button" class="engrenagem" aria-label="Configurações"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.1 5.1L10.3 2.3L13.7 2.3L13.9 5.1L15.5 5.7L17.7 4.0L20.0 6.3L18.3 8.5L18.9 10.1L21.7 10.3L21.7 13.7L18.9 13.9L18.3 15.5L20.0 17.7L17.7 20.0L15.5 18.3L13.9 18.9L13.7 21.7L10.3 21.7L10.1 18.9L8.5 18.3L6.3 20.0L4.0 17.7L5.7 15.5L5.1 13.9L2.3 13.7L2.3 10.3L5.1 10.1L5.7 8.5L4.0 6.3L6.3 4.0L8.5 5.7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <!-- so-web -->
     <a id="baixar" href="https://github.com/matheusmerlim1/herois-do-peteleco/releases/latest/download/herois-do-peteleco.apk">Baixar para Android</a>
     <!-- /so-web -->
@@ -43,13 +44,6 @@
       <p>Para cancelar, volte o dedo até o ponto de partida. Toque num monstro para saber o que ele faz.</p>
       <h3>Obstáculos</h3>
       <ul id="lista-obstaculos"></ul>
-      <h3>Ajustes</h3>
-      <div class="ajustes">
-        <label><input type="checkbox" id="op-som"> Som</label>
-        <label><input type="checkbox" id="op-vibrar"> Vibração</label>
-        <label><input type="checkbox" id="op-efeitos"> Tremor, clarões e câmera lenta</label>
-        <button type="button" class="botao fraco" id="apagar">Apagar progresso</button>
-      </div>
       <p class="miudo">No teclado: setas miram e mudam a força, Enter lança, 1 a 4 escolhem o herói, E arma o especial.</p>
       <p class="miudo" id="versao"></p>
     </section>
@@ -66,6 +60,7 @@
       <button type="button" id="pausar" aria-label="Pausar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
       <div><h2 id="b-nome"></h2><p id="b-vez" aria-live="polite"></p></div>
       <p id="b-rodada"></p>
+      <button type="button" class="engrenagem" aria-label="Configurações"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.1 5.1L10.3 2.3L13.7 2.3L13.9 5.1L15.5 5.7L17.7 4.0L20.0 6.3L18.3 8.5L18.9 10.1L21.7 10.3L21.7 13.7L18.9 13.9L18.3 15.5L20.0 17.7L17.7 20.0L15.5 18.3L13.9 18.9L13.7 21.7L10.3 21.7L10.1 18.9L8.5 18.3L6.3 20.0L4.0 17.7L5.7 15.5L5.1 13.9L2.3 13.7L2.3 10.3L5.1 10.1L5.7 8.5L4.0 6.3L6.3 4.0L8.5 5.7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
     </div>
     <canvas id="campo" tabindex="0" role="application" aria-label="Campo de batalha. Setas miram e mudam a força, Enter lança."></canvas>
     <p id="dica" aria-live="polite"></p>
@@ -75,7 +70,7 @@
 </div>
 
 <dialog id="janela" aria-labelledby="j-titulo"><div id="j-corpo"></div></dialog>
-<script type="module" src="js/app.js?v=4"></script>
+<script type="module" src="js/app.js?v=6"></script>
 <!-- so-web -->
 <!-- === Botao de volta ao portfolio - cole antes de </body> === -->
 <nav aria-label="Portf&oacute;lio">

@@ -3,26 +3,53 @@
 import { HEROIS } from './dados.js';
 
 const T = '#24161c'; // contorno
+// A luz vem sempre de cima, à esquerda: cada forma ganha sombra embaixo à direita e brilho na
+// borda oposta, e o contorno engrossa no lado da sombra, como num traço de pincel.
+function iluminar(c, q, o) {
+  c.save(); c.clip(q);
+  const borda = (dx, dy, cor) => {
+    const f = new Path2D(); f.rect(-2000, -2000, 4000, 4000); f.addPath(q, new DOMMatrix().translate(dx, dy));
+    c.fillStyle = cor; c.fill(f, 'evenodd');
+  };
+  borda(-o * 1.5, -o * 1.6, 'rgba(58,14,78,.16)');
+  borda(-o * .8, -o * .9, 'rgba(48,10,66,.3)');
+  borda(o * .42, o * .5, 'rgba(255,246,208,.42)');
+  c.restore();
+}
+function contornar(c, q, linha) {
+  c.strokeStyle = T; c.lineJoin = c.lineCap = 'round'; c.lineWidth = linha; c.stroke(q);
+  c.save(); c.translate(linha * .2, linha * .28); c.lineWidth = linha * .8; c.stroke(q); c.restore();
+}
 const p = (c, cor, d, linha = 5) => {
   const q = new Path2D(d);
-  if (cor) { c.fillStyle = cor; c.fill(q); }
-  if (linha) { c.lineWidth = linha; c.strokeStyle = T; c.lineJoin = c.lineCap = 'round'; c.stroke(q); }
+  if (cor) { c.fillStyle = cor; c.fill(q); if (linha) iluminar(c, q, linha >= 5 ? 9 : linha * .8); }
+  if (linha) contornar(c, q, linha);
 };
 const traco = (c, cor, w, d) => { c.strokeStyle = cor; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.stroke(new Path2D(d)); };
 const bola = (c, cor, x, y, rx, ry = rx, linha = 0) => {
-  c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fillStyle = cor; c.fill();
-  if (linha) { c.lineWidth = linha; c.strokeStyle = T; c.stroke(); }
+  const q = new Path2D(); q.ellipse(x, y, rx, ry, 0, 0, 7);
+  c.fillStyle = cor; c.fill(q);
+  if (linha) { iluminar(c, q, Math.min(9, rx * .17)); contornar(c, q, linha); }
 };
 
 function olhos(c, { y = 4, d = 17, r = 9, iris = '#3a2417', bravo = 0, branco = '#fff' } = {}) {
   for (const l of [-1, 1]) {
     bola(c, branco, l * d, y, r, r * 1.15, 3.5);
     bola(c, iris, l * d + 1.5, y + 1, r * .55, r * .7);
-    bola(c, '#fff', l * d - 1.5, y - 3, r * .22);
+    bola(c, '#150a10', l * d + 1.5, y + 1, r * .27, r * .38);
+    c.save(); c.beginPath(); c.ellipse(l * d, y, r, r * 1.15, 0, 0, 7); c.clip(); c.fillStyle = 'rgba(50,14,60,.38)'; c.fillRect(l * d - r, y - r * 1.2, r * 2, r * .75); c.restore();
+    bola(c, '#fff', l * d - r * .2, y - r * .32, r * .24); bola(c, 'rgba(255,255,255,.7)', l * d + r * .38, y + r * .45, r * .13);
     if (bravo !== null) traco(c, T, 6, `M${l * (d - 11)} ${y - 13 + bravo * 6}L${l * (d + 11)} ${y - 16 - bravo * 4}`);
   }
 }
-const rosto = (c, pele, y = 8, w = 40, h = 42) => p(c, pele, `M${-w} ${y - 14}C${-w} ${y - 62} ${w} ${y - 62} ${w} ${y - 14}C${w} ${y + h * .7} ${w * .5} ${y + h} 0 ${y + h}C${-w * .5} ${y + h} ${-w} ${y + h * .7} ${-w} ${y - 14}Z`);
+function rosto(c, pele, y = 8, w = 40, h = 42) {
+  const d = `M${-w} ${y - 14}C${-w} ${y - 62} ${w} ${y - 62} ${w} ${y - 14}C${w} ${y + h * .7} ${w * .5} ${y + h} 0 ${y + h}C${-w * .5} ${y + h} ${-w} ${y + h * .7} ${-w} ${y - 14}Z`;
+  p(c, pele, d);
+  c.save(); c.clip(new Path2D(d));
+  const g = c.createLinearGradient(0, y - 46, 0, y + 2); g.addColorStop(0, 'rgba(70,16,62,.62)'); g.addColorStop(1, 'rgba(70,16,62,0)'); c.fillStyle = g; c.fillRect(-w, y - 60, w * 2, 64);
+  bola(c, 'rgba(226,70,60,.2)', -w * .68, y + 15, 11, 8); bola(c, 'rgba(226,70,60,.2)', w * .68, y + 15, 11, 8); c.restore();
+  traco(c, 'rgba(84,24,30,.6)', 3.5, `M2 ${y + 4}q6 8-3 10`);
+}
 const ombros = (c, cor) => p(c, cor, 'M-80 100C-78 62-40 48 0 48C40 48 78 62 80 100Z');
 const sorriso = (c, y = 28, w = 11) => traco(c, T, 5, `M${-w} ${y}Q0 ${y + 10} ${w} ${y - 1}`);
 
@@ -166,38 +193,58 @@ const RETRATOS = {
 const FUNDO = { gosma: '#23452a', goblin: '#5a3c22', orc: '#6b2d22', morcego: '#d5a13f', aranha: '#b7b24a', esqueleto: '#3b3f63',
   xama: '#31554d', golem: '#593222', diabrete: '#3a2140', reigosma: '#35255c', rainha: '#22243f', dragao: '#2b1c33' };
 
-export const ARO = { r: 89, w: 9, heroi: '#5fe04a', monstro: '#f0343c' };
+export const ARO = { r: 89, w: 11 };
+const METAL = { heroi: ['#d9ff9a', '#5fdc42', '#1f7a34'], monstro: ['#ffb19a', '#ea3038', '#7a0f2c'] };
 const guardados = new Map();
-// Disco pronto num canvas quadrado. Borda lisa e clara = herói; borda escura com rebites = monstro.
-export function disco(tipo, px, apagado = false) {
-  px = Math.max(8, Math.round(px));
-  const chave = tipo + px + apagado;
-  if (guardados.has(chave)) return guardados.get(chave);
-  const cv = document.createElement('canvas'); cv.width = cv.height = px;
-  if (apagado) {
-    const a = cv.getContext('2d'); a.filter = 'saturate(.3) brightness(.78)'; a.drawImage(disco(tipo, px), 0, 0);
-    guardados.set(chave, cv); return cv;
+const guardar = (chave, w, pintar) => {
+  let cv = guardados.get(chave);
+  if (!cv) {
+    if (guardados.size > 220) guardados.clear();
+    cv = document.createElement('canvas'); cv.width = cv.height = w; pintar(cv.getContext('2d'), cv); guardados.set(chave, cv);
   }
-  const c = cv.getContext('2d'), heroi = HEROIS[tipo];
-  c.translate(px / 2, px / 2); c.scale(px / 202, px / 202);
-  // borda preta grossa com um aro colorido: verde e inteiro = herói; vermelho e em gomos = monstro
-  bola(c, '#15090f', 0, 0, 100);
-  c.lineWidth = ARO.w; c.strokeStyle = heroi ? ARO.heroi : ARO.monstro;
-  if (!heroi) c.setLineDash([ARO.r * Math.PI / 6 - 5, 5]);
-  c.beginPath(); c.arc(0, 0, ARO.r, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
-  c.save(); c.beginPath(); c.arc(0, 0, 80, 0, 7); c.clip();
-  const cor = heroi ? heroi.cor : FUNDO[tipo];
-  c.fillStyle = cor; c.fillRect(-100, -100, 200, 200);
-  c.fillStyle = 'rgba(255,255,255,.14)';
-  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .2; c.beginPath(); c.moveTo(0, 10); c.arc(0, 10, 150, a, a + .38); c.fill(); }
-  c.translate(0, -5); c.scale(.97, .97);
-  RETRATOS[tipo](c);
-  c.restore();
-  traco(c, 'rgba(255,255,255,.4)', 5, 'M-58-46A74 74 0 0 1-18-72');
-  if (guardados.size > 160) guardados.clear();
-  guardados.set(chave, cv);
   return cv;
+};
+
+// Disco pronto num canvas quadrado. Aro verde inteiro = herói; aro vermelho em gomos = monstro.
+// camada: 'base' (aro e fundo), 'cima' (personagem, que passa por cima do aro) ou tudo.
+export function disco(tipo, px, apagado = false, camada = '') {
+  px = Math.max(8, Math.round(px));
+  return guardar(`${tipo} ${px} ${apagado} ${camada}`, px, c => {
+    if (apagado) { c.filter = 'saturate(.3) brightness(.74)'; c.drawImage(disco(tipo, px, false, camada), 0, 0); return; }
+    const heroi = HEROIS[tipo], cor = heroi ? heroi.cor : FUNDO[tipo];
+    c.translate(px / 2, px / 2); c.scale(px / 202, px / 202);
+    if (camada !== 'cima') {
+      bola(c, '#15090f', 0, 0, 100);
+      let g = c.createLinearGradient(-70, -80, 70, 85); METAL[heroi ? 'heroi' : 'monstro'].forEach((x, i) => g.addColorStop(i / 2, x));
+      c.lineWidth = ARO.w; c.strokeStyle = g; if (!heroi) c.setLineDash([ARO.r * Math.PI / 6 - 6, 6]);
+      c.beginPath(); c.arc(0, 0, ARO.r, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+      c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(0, 0, ARO.r + 3.5, 3.3, 4.9); c.stroke();
+      c.save(); c.beginPath(); c.arc(0, 0, 81, 0, 7); c.clip();
+      c.fillStyle = cor; c.fillRect(-100, -100, 200, 200);
+      c.fillStyle = 'rgba(255,255,255,.13)';
+      for (let i = 0; i < 9; i++) { const a = i * Math.PI / 4.5 + .2; c.beginPath(); c.moveTo(0, 6); c.arc(0, 6, 150, a, a + .32); c.fill(); }
+      g = c.createRadialGradient(-18, -30, 8, 0, 0, 92); g.addColorStop(0, 'rgba(255,244,190,.5)'); g.addColorStop(.5, 'rgba(255,244,190,0)'); g.addColorStop(1, 'rgba(24,4,44,.72)');
+      c.fillStyle = g; c.fillRect(-100, -100, 200, 200);
+      c.fillStyle = 'rgba(20,4,36,.3)'; // retícula de gibi no lado da sombra
+      for (let y = -80; y < 90; y += 9) for (let x = -80 + (y / 9 & 1) * 4.5; x < 90; x += 9) { const t = (x + y) / 150; if (t > .1) { c.beginPath(); c.arc(x, y, Math.min(3.6, t * 4.2), 0, 7); c.fill(); } }
+      c.restore();
+    }
+    if (camada !== 'base') {
+      // embaixo o recorte segue o disco; em cima fica aberto, e chifres, chapéus e coroas saltam do aro
+      c.save(); c.beginPath(); c.rect(-101, -101, 202, 92); c.arc(0, 0, 81, -.11, Math.PI + .11); c.closePath(); c.clip();
+      c.translate(0, -4); c.scale(.96, .96);
+      c.shadowColor = 'transparent';
+      RETRATOS[tipo](c); c.restore();
+      c.save(); c.beginPath(); c.arc(0, 0, 81, 0, 7); c.clip(); // penumbra embaixo, onde entra o número
+      const g = c.createLinearGradient(0, 10, 0, 82); g.addColorStop(0, 'rgba(24,6,34,0)'); g.addColorStop(1, 'rgba(24,6,34,.72)'); c.fillStyle = g; c.fillRect(-90, 10, 180, 80); c.restore();
+    }
+  });
 }
+// Sombra macia no chão.
+export const sombra = px => guardar('sombra ' + (px = Math.max(8, Math.round(px))), px, c => {
+  const h = px / 2, g = c.createRadialGradient(h, h, h * .5, h, h, h); g.addColorStop(0, 'rgba(34,8,30,.62)'); g.addColorStop(.6, 'rgba(34,8,30,.34)'); g.addColorStop(1, 'rgba(34,8,30,0)');
+  c.fillStyle = g; c.fillRect(0, 0, px, px);
+});
 
 // ---------- cenário ----------
 const CORES = [
@@ -208,50 +255,101 @@ const CORES = [
 const sorteio = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 const contorno = pol => { const q = new Path2D(); for (let i = 0; i < pol.length; i += 2) q.lineTo(pol[i], pol[i + 1]); q.closePath(); return q; };
 
+const mistura = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+
 // c já está em unidades de arena; area = retângulo visível {x,y,w,h}
 export function cenario(c, regiao, pol, area, semente) {
-  const k = CORES[regiao], r = sorteio(semente * 7919 + 17), q = contorno(pol);
-  c.fillStyle = k.fora; c.fillRect(area.x, area.y, area.w, area.h);
-  for (let i = 0; i < area.w * area.h / 2600; i++) {
-    const x = area.x + r() * area.w, y = area.y + r() * area.h;
-    bola(c, k.fora2, x, y, 10 + r() * 22, 6 + r() * 10);
-    traco(c, k.tufo, 2.5, `M${x - 5} ${y}l-3-7M${x} ${y}l0-10M${x + 5} ${y}l3-7`);
+  const k = CORES[regiao], r = sorteio(semente * 7919 + 17), q = contorno(pol), n = pol.length;
+  // mato em volta, do fundo para a frente
+  c.fillStyle = k.fora2; c.fillRect(area.x, area.y, area.w, area.h);
+  for (let y = area.y - 10; y < area.y + area.h + 30; y += 17) for (let x = area.x - 10 + r() * 20; x < area.x + area.w + 20; x += 24 + r() * 14) {
+    const t = 11 + r() * 9, yy = y + r() * 8;
+    bola(c, 'rgba(12,4,24,.28)', x + 4, yy + 6, t, t * .8);
+    bola(c, mistura(k.fora2, k.fora, r()), x, yy, t, t * .82); bola(c, mistura(k.fora, k.tufo, .18 + r() * .3), x - t * .22, yy - t * .25, t * .58, t * .42);
+    if (r() < .28) traco(c, k.tufo, 2.2, `M${x - 5} ${yy}l-4-8M${x} ${yy}l0-11M${x + 5} ${yy}l4-8`);
+    if (regiao === 0 && r() < .1) { for (let i = 0; i < 5; i++) bola(c, '#fff3d6', x + Math.cos(i * 1.257) * 3.4, yy + Math.sin(i * 1.257) * 3.4, 2.3); bola(c, '#f1b52c', x, yy, 2); }
+    if (regiao === 2 && r() < .12) bola(c, '#ff8a34', x, yy, 1.8);
   }
-  c.lineJoin = 'round';
-  c.save(); c.translate(0, 7); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 34; c.stroke(q); c.restore();
-  c.strokeStyle = T; c.lineWidth = 32; c.stroke(q);
-  c.strokeStyle = k.pedra; c.lineWidth = 27; c.stroke(q);
-  c.save(); c.translate(0, -2); c.strokeStyle = k.pedra2; c.lineWidth = 17; c.stroke(q); c.restore();
-  c.save(); c.setLineDash([3, 25]); c.strokeStyle = k.sombra; c.lineWidth = 28; c.lineCap = 'butt'; c.stroke(q); c.restore();
+  // muro projeta sombra para fora
+  c.save(); c.translate(7, 12); c.lineJoin = 'round'; c.strokeStyle = 'rgba(14,4,24,.22)'; for (const w of [52, 42, 34]) { c.lineWidth = w; c.stroke(q); } c.restore();
+  // chão
   c.save(); c.clip(q);
   c.fillStyle = k.chao; c.fillRect(0, 0, 400, 620);
-  for (let i = 0; i < 46; i++) bola(c, k.chao2, r() * 400, r() * 620, 6 + r() * 34, 3 + r() * 12);
-  for (let i = 0; i < 60; i++) bola(c, k.sombra + '66', r() * 400, r() * 620, 1 + r() * 1.8);
-  if (regiao === 2) for (let i = 0; i < 5; i++) { const x = 50 + r() * 300, y = 60 + r() * 480; traco(c, '#7a3320', 5, `M${x} ${y}l18 9l8 20l22 6`); traco(c, '#ff9a3c', 2, `M${x} ${y}l18 9l8 20l22 6`); }
-  if (regiao === 1) traco(c, k.chao2, 2, 'M0 100H400M0 200H400M0 300H400M0 400H400M0 500H400M100 0V620M200 0V620M300 0V620');
-  // sombra da parede sobre o chão
-  c.strokeStyle = 'rgba(30,12,10,.28)'; c.lineWidth = 14; c.translate(0, 4); c.stroke(q); c.restore();
+  for (let i = 0; i < 70; i++) { const x = r() * 400, y = r() * 620; c.globalAlpha = .25 + r() * .4; bola(c, r() < .55 ? k.chao2 : mistura(k.chao, '#ffffff', .3), x, y, 12 + r() * 46, 3 + r() * 9); }
+  c.globalAlpha = 1;
+  if (regiao === 1) for (let y = 0; y < 620; y += 52) for (let x = (y / 52 & 1) * -34; x < 400; x += 68) { // lajes
+    c.fillStyle = r() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(40,24,80,.09)'; c.fillRect(x + 1, y + 1, 66, 50);
+    traco(c, 'rgba(52,38,92,.34)', 2.2, `M${x} ${y + 52}h68v-52`); traco(c, 'rgba(255,255,255,.2)', 1.4, `M${x + 2} ${y + 48}v-45h62`);
+  }
+  for (let i = 0; i < 34; i++) { const x = r() * 400, y = r() * 620, t = 1.6 + r() * 3.4; bola(c, 'rgba(40,14,34,.3)', x + 1.5, y + 2, t, t * .8); bola(c, mistura(k.pedra, k.chao, .4), x, y, t, t * .8); bola(c, 'rgba(255,255,255,.35)', x - t * .3, y - t * .3, t * .4); }
+  if (regiao === 0) for (let i = 0; i < 16; i++) { const x = r() * 400, y = r() * 620; traco(c, '#8fa24a', 2.2, `M${x - 4} ${y}l-3-6M${x} ${y}l0-8M${x + 4} ${y}l3-6`); }
+  if (regiao === 2) for (let i = 0; i < 6; i++) { const x = 40 + r() * 300, y = 60 + r() * 480, d = `M${x} ${y}l${16 + r() * 8} 9l8 ${16 + r() * 10}l24 5l7 13`; traco(c, 'rgba(255,120,30,.16)', 22, d); traco(c, 'rgba(255,120,30,.22)', 13, d); traco(c, '#5e2018', 7, d); traco(c, '#ff7a1e', 3.6, d); traco(c, '#ffe08a', 1.4, d); }
+  // poça de luz no meio, penumbra nos cantos e sombra do muro de cima e da esquerda
+  let g = c.createRadialGradient(170, 250, 40, 200, 310, 380); g.addColorStop(0, 'rgba(255,248,208,.36)'); g.addColorStop(.45, 'rgba(255,248,208,0)'); g.addColorStop(1, 'rgba(48,12,62,.5)');
+  c.fillStyle = g; c.fillRect(0, 0, 400, 620);
+  c.save(); c.translate(6, 9); c.lineJoin = 'round'; c.strokeStyle = 'rgba(44,12,44,.1)'; for (const w of [46, 38, 30, 24]) { c.lineWidth = w; c.stroke(q); } c.restore();
+  c.restore();
+  // muro: base escura e uma pedra de cada vez
+  c.save(); // as pedras ficam do lado de fora da linha onde o disco quica
+  const fora = new Path2D(); fora.rect(-60, -60, 520, 740); fora.addPath(q); c.clip(fora, 'evenodd');
+  c.lineJoin = 'round'; c.strokeStyle = T; c.lineWidth = 34; c.stroke(q);
+  const pedra = (x, y, ang, w, h) => {
+    c.save(); c.translate(x, y); c.rotate(ang);
+    const s = new Path2D(); s.roundRect(-w / 2, -h / 2, w, h, 4.5);
+    c.fillStyle = mistura(mistura(k.pedra, k.sombra, r() * .35), k.pedra2, r() * .55); c.fill(s);
+    c.save(); c.clip(s); c.rotate(-ang);
+    const l = c.createLinearGradient(-12, -14, 12, 14); l.addColorStop(0, 'rgba(255,250,220,.5)'); l.addColorStop(.45, 'rgba(255,250,220,0)'); l.addColorStop(1, 'rgba(34,8,52,.55)'); c.fillStyle = l; c.fillRect(-40, -40, 80, 80); c.restore();
+    c.lineWidth = 2.4; c.strokeStyle = T; c.stroke(s);
+    if (r() < .3) traco(c, 'rgba(30,10,40,.45)', 1.5, `M${-w * .2} ${-h * .3}l${w * .15} ${h * .3}l${-w * .05} ${h * .2}`);
+    c.restore();
+    if (regiao === 0 && r() < .16) { bola(c, '#4f8f3c', x, y, 6, 4.5); bola(c, '#86c255', x - 1.5, y - 1.5, 3.4, 2.4); }
+  };
+  for (let i = 0; i < n; i += 2) {
+    const ax = pol[i], ay = pol[i + 1], j = (i + 2) % n, dx = pol[j] - ax, dy = pol[j + 1] - ay, L = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+    const qt = Math.max(1, Math.round(L / 27)), passo = L / qt;
+    for (let m = 0; m < qt; m++) { const t = (m + .5) * passo / L; pedra(ax + dx * t + dy / L * 7, ay + dy * t - dx / L * 7, ang, passo - 1, 16); }
+  }
+  for (let i = 0; i < n; i += 2) { // quinas
+    const a = [pol[(i - 2 + n) % n], pol[(i - 1 + n) % n]], z = [pol[(i + 2) % n], pol[(i + 3) % n]], x = pol[i], y = pol[i + 1];
+    const u = Math.hypot(x - a[0], y - a[1]), v = Math.hypot(z[0] - x, z[1] - y);
+    const nx = (y - a[1]) / u + (z[1] - y) / v, ny = -(x - a[0]) / u - (z[0] - x) / v, l = Math.hypot(nx, ny) || 1;
+    bola(c, mistura(k.pedra, k.pedra2, .5), x + nx / l * 7, y + ny / l * 7, 11.5, 11.5, 2.6);
+  }
+  c.restore();
   c.strokeStyle = T; c.lineWidth = 3.5; c.stroke(q);
 }
 
+// Obstáculo: pintado uma vez e guardado, porque aparece em todo quadro.
 export function obstaculo(c, o, regiao, pulo = 0) {
-  const k = CORES[regiao], { x, y } = o, r = o.r * (1 + pulo * .22);
-  bola(c, 'rgba(30,12,10,.3)', x + 3, y + 6, r + 1);
-  if (o.tipo === 'pilar') {
-    bola(c, k.pedra, x, y, r, r, 3.5); bola(c, k.pedra2, x, y - 2, r * .78);
-    if (regiao === 0) { bola(c, '#4c8d3a', x, y - 1, r * .66, r * .6); for (const [a, b, s] of [[-.25, -.2, .26], [.22, -.1, .3], [-.05, .22, .28]]) bola(c, '#79b94f', x + a * r, y + b * r, r * s); }
-    else traco(c, k.sombra, 3, `M${x - r * .4} ${y - r * .3}l${r * .4} ${r * .2}l${r * .1} ${r * .5}`);
-  } else if (o.tipo === 'mola') {
-    bola(c, '#e8533a', x, y, r, r, 3.5); bola(c, '#fff1d6', x, y, r * .7); bola(c, '#e8533a', x, y, r * .42); bola(c, '#ffc9a8', x - r * .12, y - r * .14, r * .13);
-  } else if (o.tipo === 'espinho') {
-    c.beginPath();
-    for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10, q = i % 2 ? r * .72 : r * 1.18; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
-    c.closePath(); c.fillStyle = '#dfe4ea'; c.fill(); c.lineWidth = 3; c.strokeStyle = T; c.stroke();
-    bola(c, '#59606e', x, y, r * .58, r * .58, 2.5); bola(c, '#8e97a6', x - r * .15, y - r * .18, r * .2);
+  const e = c.getTransform().a, lado = o.r * 3.4, px = Math.ceil(lado * e);
+  const cv = guardar(`${o.tipo} ${o.r} ${regiao} ${px}`, px, x => { x.scale(e, e); x.translate(lado / 2, lado / 2); pintarObstaculo(x, o.tipo, o.r, regiao); });
+  const s = lado * (1 + pulo * .5);
+  c.drawImage(sombra(lado * e), o.x - lado * .42 + 5, o.y - lado * .42 + 9, lado * .84, lado * .84);
+  c.drawImage(cv, o.x - s / 2, o.y - s / 2, s, s);
+}
+function pintarObstaculo(c, tipo, r, regiao) {
+  const k = CORES[regiao];
+  if (tipo === 'pilar') {
+    bola(c, k.sombra, 0, 4, r, r, 2.4); bola(c, k.pedra, 0, 0, r, r, 2.4);
+    for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; traco(c, T, 1.4, `M${Math.cos(a) * r * .74} ${Math.sin(a) * r * .74}L${Math.cos(a) * r * .97} ${Math.sin(a) * r * .97}`); }
+    bola(c, k.pedra2, 0, -1, r * .74, r * .74, 1.3);
+    if (regiao === 0) { bola(c, '#2f6b2c', 0, 0, r * .6, r * .56, 1.3); for (const [a, b, s] of [[-.2, .16, .27], [.24, .12, .26], [.02, -.18, .3], [-.22, -.12, .2]]) { bola(c, '#4f9a3c', a * r, b * r, r * s, r * s, .9); bola(c, '#a6dc6a', (a - .07) * r, (b - .09) * r, r * s * .42); } }
+    else if (regiao === 1) { // caveira entalhada
+      bola(c, k.sombra, 0, -r * .06, r * .4, r * .36); p(c, k.sombra, `M${-r * .2} ${r * .2}h${r * .4}v${r * .22}h${-r * .4}Z`, 0);
+      bola(c, k.pedra2, -r * .16, -r * .04, r * .11, r * .13); bola(c, k.pedra2, r * .16, -r * .04, r * .11, r * .13);
+    } else { const d = `M${-r * .45} ${-r * .25}l${r * .35} ${r * .2}l${r * .08} ${r * .4}l${r * .4} ${r * .1}`; traco(c, 'rgba(255,120,30,.35)', 9, d); traco(c, '#ff7a1e', 4, d); traco(c, '#ffe08a', 1.6, d); }
+  } else if (tipo === 'mola') {
+    bola(c, '#7a1420', 0, 4, r, r, 2.4); bola(c, '#e8432f', 0, 0, r, r, 2.4); bola(c, '#fff1d6', 0, -1, r * .72, r * .72, 1.2); bola(c, '#e8432f', 0, -2, r * .46, r * .46, 1.2);
+    bola(c, 'rgba(255,255,255,.75)', -r * .16, -r * .2, r * .13, r * .09);
+  } else if (tipo === 'espinho') {
+    const estrela = (q, giro) => { let d = ''; for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10 + giro, v = i % 2 ? r * .66 : q; d += `${i ? 'L' : 'M'}${(Math.cos(a) * v).toFixed(1)} ${(Math.sin(a) * v).toFixed(1)}`; } return d + 'Z'; };
+    p(c, '#8b93a6', estrela(r * 1.3, .16), 1.8); p(c, '#e4e8f0', estrela(r * 1.14, 0), 1.8);
+    bola(c, '#4a4f63', 0, 0, r * .6, r * .6, 1.4); bola(c, 'rgba(255,255,255,.6)', -r * .2, -r * .24, r * .16, r * .11);
   } else {
-    bola(c, '#a5612b', x, y, r, r, 3.5); bola(c, '#c98242', x, y, r * .74, r * .74, 2);
-    traco(c, '#8a4d20', 2, `M${x - r * .25} ${y - r * .66}V${y + r * .66}M${x + r * .25} ${y - r * .66}V${y + r * .66}`);
-    p(c, '#ffb12e', `M${x} ${y - 9}C${x + 8} ${y} ${x + 6} ${y + 8} ${x} ${y + 8}C${x - 6} ${y + 8} ${x - 8} ${y} ${x} ${y - 9}Z`, 2);
+    bola(c, '#5a2c14', 0, 4, r, r, 2.4); bola(c, '#a85f2a', 0, 0, r, r, 2.4);
+    c.lineWidth = r * .16; c.strokeStyle = '#5d5a66'; c.beginPath(); c.arc(0, 0, r * .86, 0, 7); c.stroke(); c.lineWidth = 1.4; c.strokeStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(0, 0, r * .9, 3.4, 4.9); c.stroke();
+    traco(c, 'rgba(60,24,10,.7)', 1.8, `M${-r * .38} ${-r * .62}V${r * .62}M0 ${-r * .74}V${r * .74}M${r * .38} ${-r * .62}V${r * .62}`);
+    bola(c, 'rgba(255,170,40,.35)', 0, 0, r * .62); p(c, '#ff8a1e', `M0 ${-r * .58}C${r * .5} 0 ${r * .36} ${r * .46} 0 ${r * .46}C${-r * .36} ${r * .46} ${-r * .5} 0 0 ${-r * .58}Z`, 1.2); bola(c, '#ffe68a', 0, r * .16, r * .15, r * .2);
   }
 }
 
@@ -265,11 +363,13 @@ export function mapaSVG(total, altura) {
     const base = g === 0 ? altura : altura - faixa * g, topo = g === 2 ? 0 : altura - faixa * (g + 1), k = CORES[g];
     s += `<path d="M-5 ${base + 20}V${topo}Q12 ${topo - 26} 25 ${topo}T50 ${topo}T75 ${topo}T105 ${topo}V${base + 20}Z" fill="${k.fora}" stroke="${T}" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
   }
+  // manchas de mato claro e escuro
+  for (let i = 0; i < altura / 9; i++) { const y = r() * altura, g = y > altura - faixa ? 0 : y > altura - faixa * 2 ? 1 : 2, w = 4 + r() * 9; s += `<ellipse cx="${(r() * 100).toFixed(1)}" cy="${y.toFixed(0)}" rx="${w.toFixed(1)}" ry="${(w * 1.5).toFixed(1)}" fill="${r() < .6 ? CORES[g].fora2 : CORES[g].tufo}" opacity="${(.15 + r() * .28).toFixed(2)}"/>`; }
   const pts = Array.from({ length: total }, (_, i) => pontoMapa(i, total));
   let d = `M50 ${altura + 10}`; let a = { x: 50, y: altura + 10 };
   for (const q of pts) { const m = (a.y + q.y) / 2; d += `C${a.x} ${m} ${q.x} ${m} ${q.x} ${q.y}`; a = q; }
   const via = (cor, w) => `<path d="${d}" fill="none" stroke="${cor}" stroke-width="${w}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
-  const trilha = via(T, 38) + via('#d9bd80', 32) + `<path d="${d}" fill="none" stroke="#f0dcab" stroke-width="14" stroke-linecap="round" stroke-dasharray="2 24" vector-effect="non-scaling-stroke"/>`;
+  const trilha = `<g transform="translate(1.4 9)" opacity=".3">${via('#1a0820', 44)}</g>` + via(T, 40) + via('#b98d52', 34) + via('#dcbf80', 27) + `<path d="${d}" fill="none" stroke="#f0dcab" stroke-width="14" stroke-linecap="round" stroke-dasharray="2 24" vector-effect="non-scaling-stroke"/>`;
   // enfeites ficam em outro SVG, sem esticar
   const enfeites = [];
   for (let y = altura - 30; y > 20; y -= 46) {
@@ -283,11 +383,12 @@ export function mapaSVG(total, altura) {
   return { fundo: s + trilha, enfeites: enfeites.map(e => `<svg class="enfeite" aria-hidden="true" viewBox="-30 -62 60 70" style="left:${e.x.toFixed(1)}%;top:${e.y.toFixed(0)}px;width:${(56 * e.t).toFixed(0)}px">${ENFEITE[e.reg][e.tipo]}</svg>`).join('') };
 }
 const L = `stroke="${T}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+const chao = '<ellipse cx="5" cy="3" rx="24" ry="7" fill="#1a0820" opacity=".38"/>';
 const ENFEITE = [
-  [`<path d="M-5 4V-16H5V4Z" fill="#7d4f2a" ${L}/><path d="M0-58C20-58 24-40 18-34C28-26 20-10 4-13C-6-8-26-12-22-28C-28-42-14-58 0-58Z" fill="#3f8f3a" ${L}/><path d="M-12-40C-10-48-2-50 4-49" fill="none" stroke="#8fd063" stroke-width="5" stroke-linecap="round"/>`,
-   `<path d="M-22 4C-26-16-8-26 2-22C18-24 26-8 22 4Z" fill="#9aa3a0" ${L}/><path d="M-12-8Q-6-16 2-15" fill="none" stroke="#dfe6e0" stroke-width="4" stroke-linecap="round"/>`],
-  [`<path d="M-16 4V-30C-16-50 16-50 16-30V4Z" fill="#8f8ab5" ${L}/><path d="M0-34V-14M-8-27H8" fill="none" stroke="#39365a" stroke-width="5" stroke-linecap="round"/>`,
-   `<path d="M-4 4L-3-20L-20-38M-3-20L4-34L2-54M0-26L18-40" fill="none" stroke="${T}" stroke-width="9" stroke-linecap="round"/><path d="M-4 4L-3-20L-20-38M-3-20L4-34L2-54M0-26L18-40" fill="none" stroke="#7d769f" stroke-width="4" stroke-linecap="round"/>`],
-  [`<path d="M-28 4L-10-40L-3-34L6-46L28 4Z" fill="#6e5a5f" ${L}/><path d="M-10-40L-3-34L6-46L11-34C6-24 4-30 0-20C-4-28-8-24-14-30Z" fill="#ff8a34" ${L}/>`,
-   `<path d="M-20 4L-14-18L0-28L16-16L22 4Z" fill="#54474d" ${L}/><path d="M-6-18L0-8L-4 2" fill="none" stroke="#ff9a3c" stroke-width="4" stroke-linecap="round"/>`],
+  [`${chao}<path d="M-5 4V-16H5V4Z" fill="#7d4f2a" ${L}/><path d="M1 3V-14H4V3Z" fill="#4a2a1c"/><path d="M0-58C20-58 24-40 18-34C28-26 20-10 4-13C-6-8-26-12-22-28C-28-42-14-58 0-58Z" fill="#3c8a38" ${L}/><path d="M18-34C28-26 20-10 4-13C-4-9-16-11-20-18C-4-14 12-18 13-34C16-42 12-50 8-55C20-52 23-40 18-34Z" fill="#1f5a34"/><path d="M-19-32C-21-44-10-54 0-54C-8-48-6-42-13-38C-17-36-16-30-19-32Z" fill="#8fd063"/><circle cx="3" cy="-40" r="4" fill="#63b04a"/><circle cx="-8" cy="-24" r="4.5" fill="#63b04a"/>`,
+   `${chao}<path d="M-22 4C-26-16-8-26 2-22C18-24 26-8 22 4Z" fill="#9aa3a0" ${L}/><path d="M22 3C26-8 18-22 6-21C14-14 12-2-4 3Z" fill="#59636a"/><path d="M-17-4Q-12-17 0-18Q-8-11-9-3Z" fill="#e2e9e2"/><path d="M-20 3q3-7 7-1q3-8 8 0Z" fill="#5aa544"/>`],
+  [`${chao}<path d="M-16 4V-30C-16-50 16-50 16-30V4Z" fill="#8f8ab5" ${L}/><path d="M15 3V-30C15-40 8-44 3-45C9-38 9-30 9 3Z" fill="#524b80"/><path d="M-13 1V-30C-13-38-8-42-3-43C-8-36-9-30-9 1Z" fill="#c9c5e6"/><path d="M0-34V-14M-8-27H8" fill="none" stroke="#322e54" stroke-width="5" stroke-linecap="round"/><path d="M-19 4q5-9 9 0q4-7 8 0Z" fill="#5b5787"/>`,
+   `${chao}<path d="M-4 4L-3-20L-20-38M-3-20L4-34L2-54M0-26L18-40" fill="none" stroke="${T}" stroke-width="10" stroke-linecap="round"/><path d="M-4 4L-3-20L-20-38M-3-20L4-34L2-54M0-26L18-40" fill="none" stroke="#6d6590" stroke-width="5" stroke-linecap="round"/><path d="M-6 2L-5-20L-20-37M2-35L1-53" fill="none" stroke="#b5aedb" stroke-width="1.8" stroke-linecap="round"/>`],
+  [`${chao}<path d="M-28 4L-10-40L-3-34L6-46L28 4Z" fill="#75606a" ${L}/><path d="M6-44L27 3H6L2-14Z" fill="#3d2b38"/><path d="M-24 2L-10-36L-9-14Z" fill="#a89099"/><path d="M-10-40L-3-34L6-46L11-34C6-24 4-30 0-18C-4-28-8-24-14-30Z" fill="#ff7a1e" ${L}/><path d="M-7-36L-3-31L5-41L7-34C3-28 1-32-1-25C-4-31-7-29-9-32Z" fill="#ffe08a"/>`,
+   `${chao}<path d="M-20 4L-14-18L0-28L16-16L22 4Z" fill="#54474d" ${L}/><path d="M0-27L15-15L21 3H5Z" fill="#2d2129"/><path d="M-17 1L-12-16L-2-23L-8-4Z" fill="#85747c"/><path d="M-6-18L0-8L-4 2" fill="none" stroke="#ff7a1e" stroke-width="5" stroke-linecap="round"/><path d="M-6-18L0-8L-4 2" fill="none" stroke="#ffe08a" stroke-width="1.8" stroke-linecap="round"/>`],
 ];

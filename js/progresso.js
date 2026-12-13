@@ -6,7 +6,7 @@ export const custo = nivel => 60 + 50 * (nivel - 1);
 const INICIAIS = ['guerreiro', 'curandeira', 'arqueira', 'guardia'];
 
 export const novo = () => ({ fase: 0, estrelas: FASES.map(() => 0), ouro: 0,
-  niveis: Object.fromEntries(INICIAIS.map(h => [h, 1])), equipe: [...INICIAIS], som: true, vibrar: true, efeitos: true });
+  niveis: Object.fromEntries(INICIAIS.map(h => [h, 1])), equipe: [...INICIAIS], som: true, musica: true, vibrar: true, efeitos: true });
 
 export function validar(p) {
   const n = novo();
@@ -18,7 +18,7 @@ export function validar(p) {
   for (const h in HEROIS) if (p.niveis?.[h]) n.niveis[h] = int(p.niveis[h], 1, NIVEL_MAX);
   const eq = Array.isArray(p.equipe) ? [...new Set(p.equipe)].filter(h => n.niveis[h]) : [];
   if (eq.length === 4) n.equipe = eq;
-  n.som = p.som !== false; n.vibrar = p.vibrar !== false; n.efeitos = p.efeitos !== false;
+  n.som = p.som !== false; n.musica = p.musica !== false; n.vibrar = p.vibrar !== false; n.efeitos = p.efeitos !== false;
   return n;
 }
 export function carregar() { try { return validar(JSON.parse(localStorage.getItem(CHAVE))); } catch { return novo(); } }
