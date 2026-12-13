@@ -1,12 +1,12 @@
 // Tela da batalha: lê o estado de batalha.js, desenha, recebe o dedo e solta o peteleco.
 import { LARGURA, ALTURA, INIMIGOS, HEROIS } from './dados.js';
-import { criarBatalha, lancar, passo, disponiveis, preverCaminho, vivos, HEROI } from './batalha.js';
+import { criarBatalha, lancar, passo, disponiveis, preverCaminho, vivos, armar, HEROI } from './batalha.js';
 import { DT, rapidez } from './fisica.js';
 import { pensar } from './ia.js';
-import { disco, cenario, obstaculo } from './arte.js';
+import { disco, ARO, cenario, obstaculo } from './arte.js';
 import { tocar, vibrar } from './som.js';
 
-const PUXAO = 125, MINIMO = .14; // puxão para força total; abaixo do mínimo, cancela
+const PUXAO = 115, MINIMO = .14; // arrasto para força total; abaixo do mínimo, cancela
 const TINTA = '#24161c', LETRA = "'Lilita One', sans-serif";
 const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -57,7 +57,7 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
   });
   canvas.addEventListener('pointermove', e => {
     if (!puxo || e.pointerId !== puxo.id || !minhaVez()) return;
-    const q = ponto(e), dx = puxo.x - q.x, dy = puxo.y - q.y;
+    const q = ponto(e), dx = q.x - puxo.x, dy = q.y - puxo.y; // o disco vai para onde o dedo arrasta
     apontar(Math.atan2(dy, dx), Math.min(1, Math.hypot(dx, dy) / PUXAO));
   });
   canvas.addEventListener('pointerup', e => { if (!puxo || e.pointerId !== puxo.id) return; puxo = null; soltar(); });
@@ -102,6 +102,7 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
   function mostrar(e) {
     const f = (e.vn || 600) / 700;
     if (e.t === 'lancar') { tocar('lancar', e.forca); rastro = []; }
+    if (e.t === 'especial') { const d = doDisco(e.id); fx.push({ t: 'nome', s: HEROIS[d.tipo].especial.nome, vida: 1.3, d: 1.3 }); anel(e.x, e.y, 120, '#ffe066'); poeira(e.x, e.y, 26, '#ffe066', 340); tremer(.45); tocar('especial'); vibrar(60); aoMudar(); }
     if (e.t === 'dano') {
       const v = ver(e.id); v.pisca = .16;
       const forte = e.modo === 'batida', meu = doDisco(e.id).time === HEROI;
@@ -178,7 +179,14 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     v.pisca = Math.max(0, v.pisca - dt); v.amassa = Math.max(0, v.amassa - dt);
     const r = d.r * (d.vivo ? 1 + v.pisca * .9 : Math.max(0, v.some / .35)), pode = minhaVez() && d.time === HEROI && disponiveis(b).includes(d);
     const im = disco(d.tipo, d.r * 2 * esc * dpr, d.time === HEROI && minhaVez() && !pode);
-    c.fillStyle = 'rgba(30,12,10,.32)'; circ(d.x + 2, d.y + 5, r); c.fill();
+    c.fillStyle = 'rgba(30,12,10,.3)'; circ(d.x + 3, d.y + 8, r); c.fill();
+    if (d.especial || (b.armado && minhaVez() && d.id === sel)) { // raios do especial
+      c.save(); c.translate(d.x, d.y); if (!calmo()) c.rotate(agora * 1.6); c.beginPath();
+      for (let i = 0; i < 28; i++) { const a = i * Math.PI / 14, q = r + (i % 2 ? 6 : 19); c.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
+      c.closePath(); c.fillStyle = '#ffd23c'; c.fill(); c.lineWidth = 3; c.strokeStyle = TINTA; c.lineJoin = 'round'; c.stroke(); c.restore();
+    }
+    // lateral da peça, para o disco ter espessura
+    c.fillStyle = TINTA; circ(d.x, d.y + 4.5, r); c.fill(); c.fillStyle = d.time === HEROI ? '#2c6b2a' : '#6d1a1f'; circ(d.x, d.y + 3.5, r - 1.2); c.fill();
     if (pode) {
       const s = d.id === sel;
       c.lineWidth = s ? 4 : 2.5; c.strokeStyle = s ? '#fff' : 'rgba(255,255,255,.75)';
@@ -192,6 +200,11 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
       c.rotate(v.ang); c.scale(1 - k, 1 + k); c.rotate(-v.ang);
     } else if (!calmo() && vel > 450) { const a = Math.atan2(d.vy, d.vx), k = Math.min(.1, (vel - 450) / 5000); c.rotate(a); c.scale(1 + k, 1 - k); c.rotate(-a); }
     c.drawImage(im, -r, -r, r * 2, r * 2);
+    const falta = 1 - Math.max(0, v.hp / d.hpMax);
+    if (falta > .005) { // a borda se apaga conforme a vida cai
+      c.beginPath(); c.arc(0, 0, r * ARO.r / 101, -Math.PI / 2 - falta * Math.PI * 2, -Math.PI / 2);
+      c.lineWidth = r * .105; c.lineCap = 'butt'; c.strokeStyle = '#15090f'; c.stroke();
+    }
     if (v.pisca > 0) { c.globalAlpha = v.pisca * (agitado() ? 4.5 : 1.5); c.fillStyle = '#fff'; circ(0, 0, r); c.fill(); c.globalAlpha = 1; }
     c.restore();
     if (!d.vivo) return;
@@ -199,13 +212,9 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     if (d.veneno) for (let i = 0; i < 3; i++) { const f = (agora * .8 + i / 3) % 1; c.globalAlpha = 1 - f; c.fillStyle = '#a5ea4f'; circ(d.x + (i - 1) * r * .6, d.y + r * .3 - f * r * 1.3, 3.5); c.fill(); c.globalAlpha = 1; }
     if (d.escudo) { c.lineWidth = 3.5; c.strokeStyle = '#ffe08a'; c.setLineDash([9, 5]); circ(d.x, d.y, r + 3); c.stroke(); c.setLineDash([]); }
     if (d.furia > 1) { c.lineWidth = 3; c.strokeStyle = '#ff6fb0'; c.beginPath(); for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, q = r + (i % 2 ? 3 : 9); c.lineTo(d.x + Math.cos(a) * q, d.y + Math.sin(a) * q); } c.closePath(); c.stroke(); }
-    // barra de vida
-    const w = d.chefe ? 76 : 42, h = 7, x = d.x - w / 2, y = d.y + d.r - 3;
-    c.fillStyle = TINTA; c.beginPath(); c.roundRect(x - 2, y - 2, w + 4, h + 4, 5); c.fill();
-    c.fillStyle = '#6b5560'; c.beginPath(); c.roundRect(x, y, w, h, 3); c.fill();
-    const q = Math.max(0, v.hp / d.hpMax);
-    c.fillStyle = d.time === HEROI ? '#72d357' : '#ff6a4d'; c.beginPath(); c.roundRect(x, y, Math.max(3, w * q), h, 3); c.fill();
-    escrever(Math.max(0, Math.round(v.hp)), d.x, y + 3.5, 12, '#fff');
+    // vida: número dentro do disco
+    const n = Math.max(0, Math.round(v.hp));
+    escrever(n, d.x, d.y + r * .57, r * (d.chefe ? .52 : .68), v.hp / d.hpMax > .3 ? '#fff' : '#ffb09c');
   }
   function seta(x, y, [vx, vy], r, cor) { // rumo depois do choque
     const v = Math.hypot(vx, vy); if (v < 60) return;
@@ -216,17 +225,18 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
   }
   function desenharMira(d, m, cor) {
     if (m.forca < MINIMO) { escrever('Solte para cancelar', Math.max(90, Math.min(LARGURA - 90, d.x)), d.y - d.r - 20, 17, '#fff'); return; }
-    // elástico do puxão
-    const px = d.x - Math.cos(m.ang) * (d.r + m.forca * 62), py = d.y - Math.sin(m.ang) * (d.r + m.forca * 62);
-    c.lineCap = 'round';
-    c.strokeStyle = TINTA; c.lineWidth = 13; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(px, py); c.stroke();
-    c.strokeStyle = m.forca > .92 ? '#ff5a36' : m.forca > .55 ? '#ffb12e' : '#ffe9a9'; c.lineWidth = 8; c.stroke();
-    circ(px, py, 9); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = TINTA; c.stroke();
+    // seta de força, para onde o dedo arrasta
+    const cs = Math.cos(m.ang), sn = Math.sin(m.ang), f = d.r + 10 + m.forca * 52;
+    const em = (x, y) => [d.x + cs * x - sn * y, d.y + sn * x + cs * y];
+    c.beginPath();
+    for (const q of [[0, -7], [f - 14, -7], [f - 14, -16], [f + 6, 0], [f - 14, 16], [f - 14, 7], [0, 7]]) c.lineTo(...em(...q));
+    c.closePath(); c.lineJoin = c.lineCap = 'round'; c.lineWidth = 6; c.strokeStyle = TINTA; c.stroke();
+    c.fillStyle = m.forca > .92 ? '#ff5a36' : m.forca > .55 ? '#ffb12e' : '#ffe9a9'; c.fill();
     let ant = { x: d.x, y: d.y }, cam = 0;
     for (const [x, y] of m.pts || []) {
       cam += Math.hypot(x - ant.x, y - ant.y); ant = { x, y };
       if (cam < 15) continue; cam = 0;
-      if (Math.hypot(x - d.x, y - d.y) < d.r + 6) continue;
+      if (Math.hypot(x - d.x, y - d.y) < f + 12) continue;
       circ(x, y, 4.2); c.fillStyle = TINTA; c.fill(); circ(x, y, 2.8); c.fillStyle = cor; c.fill();
     }
     for (const id of m.furados || []) { const x = doDisco(id); c.lineWidth = 4; c.strokeStyle = '#ffe066'; circ(x.x, x.y, x.r + 5); c.stroke(); }
@@ -246,7 +256,7 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     const l = doDisco(b.lancado);
     if (l && rastro.length > 2) {
       c.lineCap = 'round';
-      for (const [cor, larg] of [[l.time === HEROI ? HEROIS[l.tipo].cor : '#c7372f', 1.5], ['#fff6dc', .6]])
+      for (const [cor, larg] of [[l.especial ? '#ffb800' : l.time === HEROI ? HEROIS[l.tipo].cor : '#c7372f', l.especial ? 2 : 1.5], ['#fff6dc', .6]])
         for (let i = 1; i < rastro.length; i++) { c.globalAlpha = i / rastro.length * .75 * Math.min(1, rastro[i].v / 350); c.strokeStyle = cor; c.lineWidth = l.r * larg * i / rastro.length; c.beginPath(); c.moveTo(rastro[i - 1].x, rastro[i - 1].y); c.lineTo(rastro[i].x, rastro[i].y); c.stroke(); }
       c.globalAlpha = 1;
     }
@@ -258,7 +268,7 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     for (const f of fx) desenharEfeito(f);
   }
   function desenharGuia(d) {
-    const f = calmo() ? 1 : Math.min(1, (agora % 2) / 1.2), x = d.x + 14 * f, y = d.y + 78 * f;
+    const f = calmo() ? 1 : Math.min(1, (agora % 2) / 1.2), x = d.x + 14 * f, y = d.y - 95 * f;
     c.globalAlpha = .9; c.strokeStyle = '#fff'; c.lineWidth = 5; c.setLineDash([2, 10]); c.lineCap = 'round'; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(x, y); c.stroke(); c.setLineDash([]);
     c.save(); c.translate(x - 6, y); c.scale(.62, .62); c.rotate(-.25);
     const m = new Path2D('M0 0C6-6 14-2 15 5L18 26L38 30C46 32 48 38 47 46L43 66C42 72 38 76 32 76L14 76C8 76 4 73 1 68L-14 44C-17 38-10 32-4 36L4 43Z');
@@ -276,11 +286,13 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
       c.strokeStyle = TINTA; c.lineWidth = 7; c.beginPath(); c.moveTo(-26, 0); c.lineTo(6, 0); c.stroke(); c.strokeStyle = '#ffe9a9'; c.lineWidth = 3.5; c.stroke();
       c.beginPath(); c.moveTo(16, 0); c.lineTo(2, -7); c.lineTo(2, 7); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = TINTA; c.stroke(); c.restore();
     }
+    if (f.t === 'nome') escrever(f.s, LARGURA / 2, 235, Math.min(44, 620 / f.s.length) * (q > .85 ? 1 + (q - .85) * 4 : 1), '#ffd23c', Math.min(1, q * 3));
     if (f.t === 'combo' && f === fx.findLast(x => x.t === 'combo')) escrever(`Combo ${f.n}×`, LARGURA / 2, 300, Math.min(64, 34 + f.n * 4) * (q > .85 ? 1 + (q - .85) * 3 : 1), f.n > 4 ? '#ff9d2e' : '#ffe066', Math.min(1, q * 3));
     c.globalAlpha = 1;
   }
 
   return {
+    armar() { if (pausado || !b || !armar(b)) return false; mira = null; tocar(b.armado ? 'furia' : 'clique'); aoMudar(); return true; },
     comecar, escolherHeroi, efeitos(v) { fortes = v; }, pausar(v) { pausado = v; mira = puxo = null; }, parar() { rodando = false; b = null; },
     get estado() { return b; }, get selecionado() { return sel; }, minhaVez,
     // posição de um disco na página, em px (usada nos testes de toque)

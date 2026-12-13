@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.peteleco">
   <uses-permission android:name="android.permission.VIBRATE"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
   <application android:label="Heróis do Peteleco" android:icon="@mipmap/icone" android:allowBackup="true"
       android:theme="@android:style/Theme.Material.NoActionBar">
     <activity android:name=".Principal" android:exported="true" android:screenOrientation="portrait"

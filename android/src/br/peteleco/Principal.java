@@ -5,17 +5,20 @@ import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import org.json.JSONObject;
 
-/** Mostra o jogo, que vai inteiro dentro do APK. Sem permissão de internet: nada sai do aparelho. */
+/** Mostra o jogo, que vai inteiro dentro do APK. A internet só é usada pelo Atualizador, para consultar o GitHub. */
 public class Principal extends Activity {
     private static final String SITE = "https://jogo.local/";
     private WebView web;
+    private Atualizador atualizador;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -49,7 +52,22 @@ public class Principal extends Activity {
             return WindowInsets.CONSUMED;
         });
         setContentView(caixa);
+        atualizador = new Atualizador(this, new Atualizador.Aviso() {
+            @Override public void pronta(String v, String notas) { js("window.atualizacaoPronta&&atualizacaoPronta(" + JSONObject.quote(v) + "," + JSONObject.quote(notas) + ")"); }
+            @Override public void falhou() { js("window.atualizacaoFalhou&&atualizacaoFalhou()"); }
+        });
+        web.addJavascriptInterface(new Ponte(), "App");
         web.loadUrl(SITE);
+    }
+
+    private void js(String codigo) { runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript(codigo, null); }); }
+
+    /** O que a página pode pedir ao app. */
+    private final class Ponte {
+        @JavascriptInterface public String versao() { return atualizador.versao(); }
+        @JavascriptInterface public String novidades() { return atualizador.novidades(); }
+        @JavascriptInterface public void procurar() { atualizador.procurar(); }
+        @JavascriptInterface public void instalar() { runOnUiThread(() -> atualizador.instalar()); }
     }
 
     private static String tipo(String c) {
@@ -67,5 +85,5 @@ public class Principal extends Activity {
     }
     @Override protected void onPause() { super.onPause(); web.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { atualizador.encerrar(); web.destroy(); super.onDestroy(); }
 }

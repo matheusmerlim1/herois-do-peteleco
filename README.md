@@ -1,6 +1,6 @@
 # Heróis do Peteleco
 
-Jogo de celular: puxe o disco de um herói para trás, mire e solte contra os discos dos monstros.
+Jogo de celular: arraste o disco de um herói na direção desejada e solte contra os discos dos monstros.
 O disco ricocheteia nas paredes, e cada golpe seguido aumenta o combo. São 15 fases em trilha
 (bosque, cripta e vulcão), 8 heróis, 12 monstros (3 chefes) e 4 obstáculos. Arte, sons e regras próprios.
 
@@ -30,3 +30,4 @@ O disco ricocheteia nas paredes, e cada golpe seguido aumenta o combo. São 15 f
 - `bash android/gerar-apk.sh`: gera o APK (sem Gradle). Antes, subir `version` no `package.json`.
 - Fontes Lilita One e Alegreya Sans, licença OFL (`fontes/LICENCAS.txt`).
 - Publicar versão: gerar o APK, copiar como `herois-do-peteleco.apk` (o link de baixar usa esse nome) e `gh release create vX.Y.Z herois-do-peteleco.apk`.
+- O app Android consulta a última release ao abrir (`android/src/br/peteleco/Atualizador.java`), baixa `herois-do-peteleco.apk` e instala. As notas da release viram o cartão de novidades: escrever para o jogador.

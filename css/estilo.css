@@ -100,16 +100,26 @@ body:has(#batalha:not([hidden])) #mr-portfolio-btn{display:none}
 #pausar{width:46px;height:46px;display:grid;place-items:center;border:0;border-radius:12px;background:var(--ameixa2);color:#fff}
 #campo{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:grab}
 #campo:focus-visible{outline-offset:-4px;box-shadow:none}
-#dica{min-height:46px;padding:4px 14px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;font-size:16px;border-top:3px solid var(--tinta)}
+#dica{min-height:44px;padding:4px 14px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;font-size:16px;border-top:3px solid var(--tinta)}
+#especial{position:relative;margin:0 8px 7px;min-height:44px;border:3px solid var(--tinta);border-radius:12px;background:#1d1017;color:#fff;font:400 16px 'Lilita One',sans-serif;overflow:hidden}
+#especial i{position:absolute;inset:0;width:100%;background:#7a3fc0;transform:scaleX(0);transform-origin:left;transition:transform .35s cubic-bezier(.16,1,.3,1)}
+#especial span{position:relative}
+#especial.pronto{color:var(--tinta);border-color:#fff}
+#especial.pronto i{background:#ffd23c;animation:brilho 1.1s ease-in-out infinite}
+#especial.armado i{background:#ff9d2e;animation:none}
+@keyframes brilho{50%{background:#fff0b0}}
 #cartas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 8px calc(8px + env(safe-area-inset-bottom))}
 #cartas button{position:relative;display:grid;grid-template-columns:29px minmax(0,1fr);align-items:center;gap:0 4px;padding:5px 4px 8px;border:3px solid var(--tinta);border-radius:12px;background:var(--ameixa2);color:var(--creme);text-align:left;min-height:56px}
 #cartas canvas{width:29px;height:29px;grid-row:span 2}
 #cartas b{font-size:13px;line-height:1.15;white-space:nowrap;align-self:end}
 #cartas small{font-size:13px;font-weight:800;line-height:1.1;white-space:nowrap;align-self:start}
 #cartas .barra{position:absolute;left:5px;right:5px;bottom:2px;height:4px;border-radius:2px;background:var(--tinta);overflow:hidden}
-#cartas .barra i{display:block;height:100%;background:#72d357}
+#cartas .barra i{display:block;height:100%;background:var(--ouro)}
 #cartas [aria-pressed=true]{background:var(--creme);color:var(--tinta);border-color:#fff}
 #cartas [aria-disabled=true] canvas{filter:saturate(.25) brightness(.75)}
+
+.poder{margin-top:2px}
+.notas{padding-left:20px;margin:6px 0 12px}
 
 /* janelas */
 dialog{width:min(420px,calc(100vw - 28px));max-height:calc(100dvh - 40px);margin:auto;padding:20px;border:4px solid var(--tinta);border-radius:18px;background:var(--creme);color:var(--tinta);overflow-y:auto}

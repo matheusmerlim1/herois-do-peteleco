@@ -1,7 +1,7 @@
 // Joga cada fase muitas vezes com uma IA no lugar do jogador e mostra a taxa de vitória.
 // uso: node ferramentas/balanco.js [partidas]
 import { FASES } from '../js/dados.js';
-import { criarBatalha, passo, lancar, HEROI, vivos } from '../js/batalha.js';
+import { criarBatalha, passo, lancar, armar, HEROI, vivos } from '../js/batalha.js';
 import { escolher } from '../js/ia.js';
 import { iaDaFase, novo, premiar, treinar, estrelasDe } from '../js/progresso.js';
 const N = +process.argv[2] || 20;
@@ -14,6 +14,7 @@ FASES.forEach((f, i) => {
   for (let k = 0; k < N; k++) {
     const b = criarBatalha(f, p.equipe, p.niveis);
     while (!b.fim && b.jogadas < 120) {
+      if (b.vez === HEROI && !b.armado) armar(b); // usa o especial assim que enche
       const j = escolher(b, b.vez === HEROI ? { ...jogador, sorteio: rnd } : { ...iaDaFase(i), sorteio: rnd });
       lancar(b, j.id, j.ang, j.forca);
       for (let q = 0; q < 3000 && b.fase === 'movendo'; q++) passo(b);

@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/icone-192.png">
-<link rel="stylesheet" href="css/estilo.css?v=3">
+<link rel="stylesheet" href="css/estilo.css?v=5">
 </head>
 <body>
 <div id="app">
@@ -34,11 +34,12 @@
     <section id="ajuda" aria-labelledby="t-ajuda" hidden tabindex="-1">
       <h2 id="t-ajuda">Como jogar</h2>
       <ol class="passos">
-        <li><b>Puxe</b> um herói para trás com o dedo. Quanto mais longe, mais forte.</li>
+        <li><b>Arraste</b> um herói na direção em que quer lançar. Quanto mais longe, mais forte. Pode começar em qualquer ponto do campo.</li>
         <li><b>Mire</b> pelos pontinhos: eles mostram o caminho até a primeira batida, e as setas, para onde cada disco vai depois.</li>
         <li><b>Solte</b>. O disco quica nas paredes, e cada golpe seguido aumenta o combo e o dano.</li>
       </ol>
       <p>Depois é a vez de um monstro. Cada herói joga uma vez antes de repetir. O efeito também vale quando um herói empurra o outro: jogue o guerreiro na arqueira e ela atira.</p>
+      <p><b>Especial:</b> golpes, ajudas e pancadas enchem a barra de baixo. Quando ela brilhar, toque nela e lance um herói: cada um tem o seu poder.</p>
       <p>Para cancelar, volte o dedo até o ponto de partida. Toque num monstro para saber o que ele faz.</p>
       <h3>Obstáculos</h3>
       <ul id="lista-obstaculos"></ul>
@@ -49,7 +50,8 @@
         <label><input type="checkbox" id="op-efeitos"> Tremor, clarões e câmera lenta</label>
         <button type="button" class="botao fraco" id="apagar">Apagar progresso</button>
       </div>
-      <p class="miudo">No teclado: setas miram e mudam a força, Enter lança, 1 a 4 escolhem o herói.</p>
+      <p class="miudo">No teclado: setas miram e mudam a força, Enter lança, 1 a 4 escolhem o herói, E arma o especial.</p>
+      <p class="miudo" id="versao"></p>
     </section>
   </main>
 
@@ -67,12 +69,13 @@
     </div>
     <canvas id="campo" tabindex="0" role="application" aria-label="Campo de batalha. Setas miram e mudam a força, Enter lança."></canvas>
     <p id="dica" aria-live="polite"></p>
+    <button type="button" id="especial"><i></i><span></span></button>
     <div id="cartas" role="group" aria-label="Escolher herói"></div>
   </section>
 </div>
 
 <dialog id="janela" aria-labelledby="j-titulo"><div id="j-corpo"></div></dialog>
-<script type="module" src="js/app.js?v=2"></script>
+<script type="module" src="js/app.js?v=4"></script>
 <!-- so-web -->
 <!-- === Botao de volta ao portfolio - cole antes de </body> === -->
 <nav aria-label="Portf&oacute;lio">

@@ -3,37 +3,45 @@ export const LARGURA = 400, ALTURA = 620;
 
 // vel: força do lançamento · m: massa (quanto empurra) · efeito: regra em batalha.js
 export const HEROIS = {
-  guerreiro: { nome: 'Bruno', classe: 'Guerreiro', hp: 95, atq: 30, m: 1.1, vel: 1, r: 26, cor: '#c8452f',
-    efeito: 'forte', resumo: 'Bate muito mais forte que os outros.' },
-  curandeira: { nome: 'Alba', classe: 'Curandeira', hp: 75, atq: 15, m: 1, vel: 1, r: 26, cor: '#4f9d5b',
-    efeito: 'cura', poder: 22, resumo: 'Ao tocar um aliado, recupera a vida dele e um pouco da dela.' },
-  arqueira: { nome: 'Íris', classe: 'Arqueira', hp: 70, atq: 15, m: .9, vel: 1.1, r: 26, cor: '#1f8a86',
-    efeito: 'flecha', poder: 12, resumo: 'Ao tocar um inimigo, atira uma flecha nele e outra no mais próximo.' },
-  guardia: { nome: 'Dara', classe: 'Guardiã', hp: 135, atq: 18, m: 2, vel: .95, r: 29, cor: '#d99a1c',
-    efeito: 'escudo', poder: 16, resumo: 'Pesada: empurra longe. Ao tocar um aliado, dá um escudo a ele.' },
-  mago: { nome: 'Olavo', classe: 'Mago', hp: 65, atq: 13, m: .9, vel: 1, r: 26, cor: '#7046b8',
-    efeito: 'explosao', poder: 17, raio: 92, resumo: 'O primeiro inimigo tocado explode e fere quem está em volta.' },
-  gelida: { nome: 'Neve', classe: 'Feiticeira do gelo', hp: 72, atq: 15, m: 1, vel: 1, r: 26, cor: '#3d8fd1',
-    efeito: 'gelo', resumo: 'O primeiro inimigo tocado congela e perde a próxima vez.' },
-  ladino: { nome: 'Sombra', classe: 'Ladino', hp: 68, atq: 24, m: .8, vel: 1.2, r: 25, cor: '#4a5568',
-    efeito: 'atravessa', resumo: 'Atravessa os inimigos e fere cada um no caminho.' },
-  barda: { nome: 'Lira', classe: 'Barda', hp: 74, atq: 14, m: 1, vel: 1.05, r: 26, cor: '#c74a86',
-    efeito: 'furia', poder: 1.7, resumo: 'Ao tocar um aliado, o próximo ataque dele fica 70% mais forte.' },
+  guerreiro: { nome: 'Bruno', classe: 'Guerreiro', hp: 95, atq: 30, m: 1.1, vel: 1, r: 30, cor: '#c8452f',
+    efeito: 'forte', resumo: 'Bate muito mais forte que os outros.',
+    especial: { nome: 'Golpe de Titã', resumo: 'Dobra o dano e empurra tudo pela frente.' } },
+  curandeira: { nome: 'Alba', classe: 'Curandeira', hp: 75, atq: 15, m: 1, vel: 1, r: 30, cor: '#4f9d5b',
+    efeito: 'cura', poder: 22, resumo: 'Ao tocar um aliado, recupera a vida dele e um pouco da dela.',
+    especial: { nome: 'Chuva de Cura', resumo: 'Cura a equipe inteira ao ser lançada.' } },
+  arqueira: { nome: 'Íris', classe: 'Arqueira', hp: 70, atq: 15, m: .9, vel: 1.1, r: 30, cor: '#1f8a86',
+    efeito: 'flecha', poder: 12, resumo: 'Ao tocar um inimigo, atira uma flecha nele e outra no mais próximo.',
+    especial: { nome: 'Saraivada', resumo: 'No primeiro toque, atira duas flechas em cada inimigo.' } },
+  guardia: { nome: 'Dara', classe: 'Guardiã', hp: 135, atq: 18, m: 2, vel: .95, r: 33, cor: '#d99a1c',
+    efeito: 'escudo', poder: 16, resumo: 'Pesada: empurra longe. Ao tocar um aliado, dá um escudo a ele.',
+    especial: { nome: 'Muralha', resumo: 'Dá escudo dobrado à equipe inteira.' } },
+  mago: { nome: 'Olavo', classe: 'Mago', hp: 65, atq: 13, m: .9, vel: 1, r: 30, cor: '#7046b8',
+    efeito: 'explosao', poder: 17, raio: 92, resumo: 'O primeiro inimigo tocado explode e fere quem está em volta.',
+    especial: { nome: 'Chuva de Meteoros', resumo: 'Todo inimigo tocado explode, com alcance maior.' } },
+  gelida: { nome: 'Neve', classe: 'Feiticeira do gelo', hp: 72, atq: 15, m: 1, vel: 1, r: 30, cor: '#3d8fd1',
+    efeito: 'gelo', resumo: 'O primeiro inimigo tocado congela e perde a próxima vez.',
+    especial: { nome: 'Nevasca', resumo: 'No primeiro toque, congela todos os inimigos.' } },
+  ladino: { nome: 'Sombra', classe: 'Ladino', hp: 68, atq: 24, m: .8, vel: 1.2, r: 29, cor: '#4a5568',
+    efeito: 'atravessa', resumo: 'Atravessa os inimigos e fere cada um no caminho.',
+    especial: { nome: 'Mil Cortes', resumo: 'Dobra o dano e atravessa sem perder velocidade.' } },
+  barda: { nome: 'Lira', classe: 'Barda', hp: 74, atq: 14, m: 1, vel: 1.05, r: 30, cor: '#c74a86',
+    efeito: 'furia', poder: 1.7, resumo: 'Ao tocar um aliado, o próximo ataque dele fica 70% mais forte.',
+    especial: { nome: 'Hino de Guerra', resumo: 'Deixa a equipe inteira furiosa.' } },
 };
 
 export const INIMIGOS = {
-  gosma: { nome: 'Gosma', hp: 34, atq: 9, m: .9, vel: .8, r: 25, resumo: 'Fraca e lenta.' },
-  goblin: { nome: 'Goblin', hp: 44, atq: 13, m: 1, vel: 1, r: 25, resumo: 'Rápido e comum.' },
-  orc: { nome: 'Orc', hp: 82, atq: 21, m: 1.7, vel: .9, r: 30, resumo: 'Pesado e forte.' },
-  morcego: { nome: 'Morcego', hp: 38, atq: 12, m: .7, vel: 1.2, r: 23, efeito: 'atravessa', resumo: 'Atravessa seus heróis.' },
-  aranha: { nome: 'Aranha', hp: 46, atq: 9, m: .9, vel: 1.05, r: 25, efeito: 'veneno', resumo: 'O toque envenena por 3 rodadas.' },
-  esqueleto: { nome: 'Esqueleto', hp: 42, atq: 14, m: .9, vel: 1, r: 25, efeito: 'levanta', resumo: 'Levanta uma vez depois de cair.' },
-  xama: { nome: 'Xamã', hp: 50, atq: 9, m: 1, vel: 1, r: 25, efeito: 'cura', poder: 18, resumo: 'Cura os monstros que toca.' },
-  golem: { nome: 'Golem', hp: 85, atq: 20, m: 2.4, vel: .8, r: 31, armadura: .5, resumo: 'Pancada só tira metade. Flecha e explosão passam.' },
-  diabrete: { nome: 'Diabrete', hp: 48, atq: 10, m: .9, vel: 1.1, r: 24, efeito: 'explosao', poder: 10, raio: 80, resumo: 'Explode ao tocar seus heróis.' },
-  reigosma: { nome: 'Rei Gosma', hp: 165, atq: 20, m: 2.4, vel: .85, r: 41, chefe: true, efeito: 'divide', resumo: 'Com metade da vida, solta duas gosmas.' },
-  rainha: { nome: 'Rainha da Cripta', hp: 175, atq: 20, m: 2.2, vel: 1, r: 39, chefe: true, efeito: 'reergue', resumo: 'Traz de volta monstros caídos.' },
-  dragao: { nome: 'Dragão Brasa', hp: 215, atq: 19, m: 2.8, vel: 1, r: 43, chefe: true, efeito: 'explosao', poder: 8, raio: 95, resumo: 'O golpe dele incendeia tudo em volta.' },
+  gosma: { nome: 'Gosma', hp: 34, atq: 9, m: .9, vel: .8, r: 28, resumo: 'Fraca e lenta.' },
+  goblin: { nome: 'Goblin', hp: 44, atq: 13, m: 1, vel: 1, r: 28, resumo: 'Rápido e comum.' },
+  orc: { nome: 'Orc', hp: 82, atq: 21, m: 1.7, vel: .9, r: 34, resumo: 'Pesado e forte.' },
+  morcego: { nome: 'Morcego', hp: 38, atq: 12, m: .7, vel: 1.2, r: 26, efeito: 'atravessa', resumo: 'Atravessa seus heróis.' },
+  aranha: { nome: 'Aranha', hp: 46, atq: 9, m: .9, vel: 1.05, r: 28, efeito: 'veneno', resumo: 'O toque envenena por 3 rodadas.' },
+  esqueleto: { nome: 'Esqueleto', hp: 42, atq: 14, m: .9, vel: 1, r: 28, efeito: 'levanta', resumo: 'Levanta uma vez depois de cair.' },
+  xama: { nome: 'Xamã', hp: 50, atq: 9, m: 1, vel: 1, r: 28, efeito: 'cura', poder: 18, resumo: 'Cura os monstros que toca.' },
+  golem: { nome: 'Golem', hp: 85, atq: 20, m: 2.4, vel: .8, r: 35, armadura: .5, resumo: 'Pancada só tira metade. Flecha e explosão passam.' },
+  diabrete: { nome: 'Diabrete', hp: 48, atq: 10, m: .9, vel: 1.1, r: 27, efeito: 'explosao', poder: 10, raio: 80, resumo: 'Explode ao tocar seus heróis.' },
+  reigosma: { nome: 'Rei Gosma', hp: 165, atq: 20, m: 2.4, vel: .85, r: 44, chefe: true, efeito: 'divide', resumo: 'Com metade da vida, solta duas gosmas.' },
+  rainha: { nome: 'Rainha da Cripta', hp: 175, atq: 20, m: 2.2, vel: 1, r: 42, chefe: true, efeito: 'reergue', resumo: 'Traz de volta monstros caídos.' },
+  dragao: { nome: 'Dragão Brasa', hp: 215, atq: 19, m: 2.8, vel: 1, r: 46, chefe: true, efeito: 'explosao', poder: 8, raio: 95, resumo: 'O golpe dele incendeia tudo em volta.' },
 };
 
 export const OBSTACULOS = {
@@ -62,7 +70,7 @@ export const REGIOES = [
 // ini: [tipo, x, y] · obs: [tipo, x, y, raio] · libera: herói ganho na primeira vitória
 const f = (regiao, nome, arena, ini, obs = [], libera = '') => ({ regiao, nome, arena, ini, obs, libera });
 // nível dos monstros: as duas primeiras fases ensinam, depois sobe um pouco a cada uma
-const DIFICULDADE = i => i < 2 ? 1 : 1.2 + i * .42;
+const DIFICULDADE = i => i < 2 ? 1 : 1.2 + i * .47;
 export const FASES = [
   f(0, 'Clareira das Gosmas', 'patio', [['gosma',130,190],['gosma',270,190],['gosma',200,110]], [['pilar',200,300,30]]),
   f(0, 'Toco do Goblin', 'patio', [['goblin',110,130],['gosma',200,200],['goblin',290,130]], [['pilar',200,320,34]]),

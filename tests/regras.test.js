@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FASES, ARENAS, HEROIS, INIMIGOS, POSICOES } from '../js/dados.js';
-import { criarBatalha, lancar, passo, disponiveis, preverCaminho, clonar, HEROI, MONSTRO } from '../js/batalha.js';
+import { criarBatalha, armar, lancar, passo, disponiveis, preverCaminho, clonar, HEROI, MONSTRO } from '../js/batalha.js';
 import { escolher } from '../js/ia.js';
 import * as P from '../js/progresso.js';
 
@@ -36,7 +36,7 @@ test('fases: tudo cabe dentro da arena e nada nasce sobreposto', () => {
   FASES.forEach(f => {
     const pol = ARENAS[f.arena];
     const c = [...f.ini.map(([t, x, y]) => ({ t, x, y, r: INIMIGOS[t].r })), ...f.obs.map(([t, x, y, r]) => ({ t, x, y, r })),
-      ...POSICOES.map(([x, y]) => ({ t: 'herói', x, y, r: 29 }))];
+      ...POSICOES.map(([x, y]) => ({ t: 'herói', x, y, r: 33 }))];
     c.forEach((a, i) => {
       assert.ok(dentro(pol, a.x, a.y) && borda(pol, a.x, a.y) >= a.r, `${f.nome}: ${a.t} fora (${a.x},${a.y})`);
       c.slice(i + 1).forEach(b => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r, `${f.nome}: ${a.t} sobre ${b.t}`));
@@ -123,6 +123,27 @@ test('a mira prevista bate com o lançamento real', () => {
   lancar(c, 3, -1.2, 1); for (let i = 0; i < p.pts.length - 1; i++) passo(c);
   const d = c.discos[2], u = p.pts.at(-2);
   assert.ok(Math.hypot(d.x - u[0], d.y - u[1]) < 8);
+});
+test('especial: só arma com a barra cheia, gasta ao lançar e cada herói tem o seu', () => {
+  const b = cena([['curandeira', 200, 500], ['guerreiro', 60, 400]], [['golem', 200, 200], ['orc', 320, 80]]);
+  assert.equal(armar(b), false);
+  b.energia = 100; b.discos[1].hp = 20; assert.ok(armar(b));
+  lancar(b, 1, Math.PI / 2, .1); assert.equal(b.energia, 0); assert.ok(b.discos[1].hp > 20); rodar(b);
+  assert.equal(b.discos[0].especial, false);
+  const dano = (h, esp) => {
+    const c = cena([[h, 200, 400]], [['golem', 200, 200], ['orc', 320, 80], ['orc', 80, 80]]);
+    c.discos.forEach(d => { if (d.time) d.hp = d.hpMax = 999; });
+    if (esp) { c.energia = 100; armar(c); }
+    lancar(c, 1, CIMA, .7); rodar(c);
+    return { tirou: c.discos.reduce((s, d) => s + (d.time ? 999 - d.hp : 0), 0), gelou: c.ev.filter(e => e.t === 'gelo').length };
+  };
+  for (const h of ['guerreiro', 'arqueira', 'ladino']) assert.ok(dano(h, true).tirou > dano(h, false).tirou * 1.5, h);
+  assert.equal(dano('gelida', false).gelou, 1); assert.equal(dano('gelida', true).gelou, 3);
+  for (const h in HEROIS) assert.ok(HEROIS[h].especial.nome);
+});
+test('a barra enche com golpes e não passa de 100', () => {
+  const b = cena([['guerreiro', 200, 400]], [['golem', 200, 250]]);
+  lancar(b, 1, CIMA, .6); rodar(b); assert.ok(b.energia > 0 && b.energia < 100);
 });
 test('mira: mostra o rumo depois do choque, e a do ladino atravessa', () => {
   const b = cena([['guerreiro', 200, 450]], [['orc', 200, 250]]), m = preverCaminho(b, 1, CIMA, 1);

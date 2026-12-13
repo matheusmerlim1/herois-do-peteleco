@@ -1,6 +1,6 @@
 // Telas e navegação: trilha, heróis, ajuda, janelas e a ponte com a batalha.
 import { FASES, HEROIS, INIMIGOS, OBSTACULOS, REGIOES } from './dados.js';
-import { HEROI, atributo, disponiveis, vivos } from './batalha.js';
+import { HEROI, CHEIA, atributo, disponiveis, vivos } from './batalha.js';
 import { criarTela, miniatura } from './tela.js';
 import { disco, obstaculo, mapaSVG, pontoMapa } from './arte.js';
 import * as P from './progresso.js';
@@ -92,7 +92,7 @@ function desenharHerois() {
   const ordem = Object.keys(HEROIS).sort((a, b) => !!p.niveis[b] - !!p.niveis[a]);
   $('#lista-herois').replaceChildren(...ordem.map(h => {
     const d = HEROIS[h], n = p.niveis[h];
-    const info = el('div', {}, el('h3', {}, d.nome + ' ', el('small', {}, d.classe)), el('p', {}, d.resumo));
+    const info = el('div', {}, el('h3', {}, d.nome + ' ', el('small', {}, d.classe)), el('p', {}, d.resumo), el('p', { className: 'poder' }, el('b', {}, `${d.especial.nome}: `), d.especial.resumo));
     const li = el('li', { className: n ? '' : 'trancado' }, retrato(h, 76), info);
     if (!n) { info.append(el('p', { className: 'numeros' }, `Vença a fase ${FASES.findIndex(f => f.libera === h) + 1} para chamar.`)); return li; }
     const sobe = base => n < P.NIVEL_MAX ? el('span', { className: 'sobe' }, `+${atributo(base, n + 1) - atributo(base, n)}`) : '';
@@ -147,14 +147,19 @@ function atualizarBatalha() {
     por(bt.querySelector('small'), !d.vivo ? 'Caiu' : d.gelo ? 'Gelo' : ok ? String(d.hp) : 'Jogou');
     bt.querySelector('i').style.width = d.hp / d.hpMax * 100 + '%';
   });
+  const d = b.discos.find(x => x.id === tela.selecionado), esp = HEROIS[d.tipo].especial, bt = $('#especial'), cheia = b.energia >= CHEIA;
+  bt.classList.toggle('pronto', cheia); bt.classList.toggle('armado', b.armado);
+  bt.setAttribute('aria-disabled', !cheia); bt.setAttribute('aria-pressed', b.armado);
+  bt.querySelector('i').style.transform = `scaleX(${b.energia / CHEIA})`;
+  por(bt.querySelector('span'), b.armado ? `${esp.nome}: arraste e solte!` : cheia ? `Usar ${esp.nome}` : `Especial ${b.energia}%`);
   if (dicaTempo) return;
-  const d = b.discos.find(x => x.id === tela.selecionado);
-  por($('#dica'), !meu ? 'Toque num monstro para saber o que ele faz.' : b.jogadas === 0 && faseAtual === 0 ? 'Puxe o herói para trás, mire num monstro e solte.' : HEROIS[d.tipo].resumo);
+  if (b.armado) { por($('#dica'), esp.resumo); return; }
+  por($('#dica'), !meu ? 'Toque num monstro para saber o que ele faz.' : b.jogadas === 0 && faseAtual === 0 ? 'Arraste o herói na direção do monstro e solte.' : HEROIS[d.tipo].resumo);
 }
 function sair() {
   tela.parar(); $('#batalha').hidden = true;
   for (const s of ['#topo', '#telas', '#abas']) $(s).inert = false;
-  atualizar(); irPara('trilha'); irParaAtual();
+  atualizar(); irPara('trilha'); irParaAtual(); setTimeout(instalarSePronta, 400);
 }
 function pausar() {
   if (!tela.estado || tela.estado.fim || janela.open) return;
@@ -207,6 +212,7 @@ $('#abas').onclick = e => {
   if (b.dataset.aba === 'trilha') irParaAtual();
 };
 $('#pausar').onclick = pausar;
+$('#especial').onclick = () => { if (!tela.armar() && tela.minhaVez()) dizer('Golpes e ajudas enchem a barra do especial.'); };
 for (const t in OBSTACULOS) {
   const cv = el('canvas', { width: 138, height: 138, 'aria-hidden': 'true' }), c = cv.getContext('2d');
   c.scale(3, 3); obstaculo(c, { tipo: t, x: 22, y: 21, r: 16 }, 0);
@@ -222,6 +228,7 @@ document.addEventListener('keydown', e => {
   if ($('#batalha').hidden || janela.open) return;
   if (/^[1-4]$/.test(e.key)) tela.escolherHeroi(+e.key);
   if (e.key === 'p') pausar();
+  if (e.key === 'e') tela.armar();
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pausar(); som.dormir(); } else som.acordar(); });
 addEventListener('pointerup', som.acordar);
@@ -233,6 +240,25 @@ window.voltar = () => {
   if ($('#trilha').hidden) { irPara('trilha'); irParaAtual(); return true; }
   return false;
 };
+
+// ---------- atualização (só no app Android; window.App vem de Principal.java) ----------
+let pronta = null; // versão já baixada, esperando a batalha acabar
+const listaNotas = t => el('ul', { className: 'notas' }, ...String(t || '').split('\n').map(x => x.replace(/^[-*#\s]+/, '').trim()).filter(Boolean).map(x => el('li', {}, x)));
+function instalarSePronta() {
+  if (!pronta || tela.estado || janela.open) return;
+  const v = pronta; pronta = null;
+  abrir(`Atualizando para a ${v.versao}`, [listaNotas(v.notas), el('p', {}, 'O jogo vai fechar por um instante. Se o celular perguntar, toque em Atualizar. Seu progresso continua salvo.')]);
+  setTimeout(() => window.App.instalar(), 1800);
+}
+window.atualizacaoPronta = (versao, notas) => { pronta = { versao, notas }; instalarSePronta(); };
+window.atualizacaoFalhou = () => { if (janela.open && !tela.estado) abrir('Atualização não instalada', [el('p', {}, 'Você pode jogar normalmente. O jogo tenta de novo na próxima vez que abrir.'), botoes(botao('Jogar', fechar))]); };
+janela.addEventListener('close', () => setTimeout(instalarSePronta, 400));
+if (window.App) {
+  $('#versao').textContent = `Versão ${window.App.versao()}. O jogo se atualiza sozinho ao abrir.`;
+  const n = window.App.novidades(); // só vem preenchido na primeira abertura depois de atualizar
+  if (n) setTimeout(() => abrir(`Novidades da ${window.App.versao()}`, [listaNotas(n), botoes(botao('Jogar', fechar))]), 300);
+  window.App.procurar();
+}
 som.ajustar(p.som, p.vibrar); tela.efeitos(p.efeitos);
 document.fonts.load("20px 'Lilita One'");
 atualizar(); irParaAtual();

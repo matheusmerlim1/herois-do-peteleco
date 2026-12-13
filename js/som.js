@@ -31,6 +31,7 @@ const SONS = {
   cura: () => [523, 659, 880].forEach((f, i) => nota(f, f, .22, .13, 'sine', i * .07)),
   escudo: () => { nota(420, 640, .18, .15, 'triangle'); nota(840, 1280, .2, .06, 'sine', .04); },
   furia: () => [330, 415, 494].forEach((f, i) => nota(f, f * 1.02, .16, .12, 'sawtooth', i * .05)),
+  especial: () => { [262, 392, 523, 784].forEach((f, i) => nota(f, f * 1.5, .3, .16, 'sawtooth', i * .06)); ruido(.4, .3, 900, .1); },
   gelo: () => [1568, 2093, 2637].forEach((f, i) => nota(f, f * .96, .25, .07, 'sine', i * .05)),
   veneno: () => nota(300, 130, .25, .13, 'sawtooth'),
   morte: () => { nota(300, 60, .3, .2, 'square'); ruido(.18, .2, 1200); },

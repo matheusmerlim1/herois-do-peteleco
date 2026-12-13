@@ -3,7 +3,7 @@
 import { HEROIS, INIMIGOS, ARENAS, POSICOES } from './dados.js';
 import { VMAX, mover, quicarParede, quicarFixo, chocar, andando, rapidez } from './fisica.js';
 
-export const HEROI = 0, MONSTRO = 1;
+export const HEROI = 0, MONSTRO = 1, CHEIA = 100; // CHEIA: energia para usar o especial
 const CRESCE = .12;
 export const atributo = (base, nivel) => Math.round(base * (1 + CRESCE * (nivel - 1)));
 
@@ -14,14 +14,14 @@ function disco(b, tipo, time, x, y, nivel) {
     hp, hpMax: hp, atq: atributo(base.atq, nivel), efeito: base.efeito || '',
     poder: base.efeito === 'furia' ? base.poder : atributo(base.poder || 0, nivel), raio: base.raio || 0,
     armadura: base.armadura || 0, chefe: !!base.chefe, vivo: true, agiu: false,
-    gelo: 0, veneno: 0, escudo: 0, furia: 1, usos: 0 };
+    gelo: 0, veneno: 0, escudo: 0, furia: 1, usos: 0, especial: false };
   b.discos.push(d);
   return d;
 }
 
 export function criarBatalha(fase, equipe, niveis = {}) {
   const b = { proxId: 1, discos: [], arena: ARENAS[fase.arena], nivel: fase.nivel, vez: HEROI, fase: 'mirar',
-    rodada: 1, jogadas: 0, fim: '', combo: 0, maiorCombo: 0, lancado: 0, toques: {}, ev: [], mudo: false,
+    rodada: 1, jogadas: 0, fim: '', combo: 0, maiorCombo: 0, lancado: 0, energia: 0, armado: false, toques: {}, ev: [], mudo: false,
     obs: fase.obs.map(([tipo, x, y, r]) => ({ tipo, x, y, r, vivo: true })) };
   equipe.forEach((t, i) => disco(b, t, HEROI, ...POSICOES[i], niveis[t] || 1));
   fase.ini.forEach(([t, x, y]) => disco(b, t, MONSTRO, x, y, fase.nivel));
@@ -41,6 +41,26 @@ export function disponiveis(b, time = b.vez) {
   return prontos.length ? prontos : soltos;
 }
 
+// Com a barra cheia, arma (ou desarma) o especial: vale para o próximo herói lançado.
+export function armar(b) {
+  if (b.vez !== HEROI || b.fase !== 'mirar' || b.energia < CHEIA) return false;
+  b.armado = !b.armado;
+  return true;
+}
+const carregar = (b, q) => { b.energia = Math.min(CHEIA, b.energia + q); };
+const massa = d => d.especial && d.efeito === 'forte' ? d.m * 4 : d.m;
+
+function usarEspecial(b, d) {
+  b.armado = false; b.energia = 0; d.especial = true;
+  avisar(b, 'especial', { id: d.id, x: d.x, y: d.y });
+  for (const a of vivos(b, d.time)) {
+    const onde = { id: a.id, x: a.x, y: a.y };
+    if (d.efeito === 'cura') curar(b, a, d.poder * 1.6);
+    if (d.efeito === 'escudo') { a.escudo = Math.max(a.escudo, d.poder * 2); avisar(b, 'escudo', onde); }
+    if (d.efeito === 'furia') { a.furia = d.poder; avisar(b, 'furia', onde); }
+  }
+}
+
 export function lancar(b, id, ang, forca) {
   const d = b.discos.find(x => x.id === id), pode = disponiveis(b);
   if (b.fim || b.fase !== 'mirar' || !pode.includes(d)) return false;
@@ -49,6 +69,7 @@ export function lancar(b, id, ang, forca) {
   d.vx = Math.cos(ang) * v; d.vy = Math.sin(ang) * v;
   d.agiu = true; b.lancado = id; b.combo = 0; b.toques = {}; b.fase = 'movendo'; b.jogadas++;
   avisar(b, 'lancar', { id, forca });
+  if (b.armado && b.vez === HEROI) usarEspecial(b, d);
   return true;
 }
 
@@ -60,6 +81,7 @@ function ferir(b, d, q, modo, atraso = 0) {
   q = Math.max(1, Math.round(q));
   const tampa = Math.min(d.escudo, q);
   d.escudo -= tampa; d.hp -= q - tampa;
+  if (d.time === HEROI) carregar(b, Math.round(q * .3)); // apanhar também enche a barra
   avisar(b, 'dano', { id: d.id, q, modo, atraso, combo: b.combo, x: d.x, y: d.y });
   if (d.hp > 0) {
     if (d.efeito === 'divide' && !d.usos && d.hp < d.hpMax / 2) {
@@ -106,6 +128,7 @@ function estourar(b, o) { o.vivo = false; explodir(b, o.x, o.y, 88, 18 + 3 * b.n
 
 function tocarAliado(b, d, aliado) {
   if (!['cura', 'escudo', 'furia'].includes(d.efeito) || !primeira(b, `a${d.id}-${aliado.id}`)) return;
+  if (d.time === HEROI && !d.especial) carregar(b, 6);
   const onde = { id: aliado.id, x: aliado.x, y: aliado.y };
   if (d.efeito === 'cura') { curar(b, aliado, d.poder); if (d.time === HEROI) curar(b, d, d.poder * .45); }
   if (d.efeito === 'escudo') { aliado.escudo = Math.max(aliado.escudo, d.poder); avisar(b, 'escudo', onde); }
@@ -118,19 +141,22 @@ function golpear(b, d, alvo, vn) {
   if (vn < 45) return;
   const novo = primeira(b, `g${d.id}-${alvo.id}`);
   b.combo++;
-  if (d.time === HEROI) b.maiorCombo = Math.max(b.maiorCombo, b.combo);
+  if (d.time === HEROI) { b.maiorCombo = Math.max(b.maiorCombo, b.combo); if (!b.discos.some(x => x.especial)) carregar(b, 7); }
+  const dobro = d.especial && (d.efeito === 'forte' || d.efeito === 'atravessa') ? 2 : 1;
   const combo = Math.min(2, 1 + .1 * (b.combo - 1));
-  ferir(b, alvo, d.atq * Math.max(.3, Math.min(1.15, vn / 560)) * combo * d.furia * (novo ? 1 : .6), 'batida');
+  ferir(b, alvo, d.atq * Math.max(.3, Math.min(1.15, vn / 560)) * combo * d.furia * dobro * (novo ? 1 : .6), 'batida');
   if (!novo) return;
   if (d.efeito === 'flecha') {
-    const outro = vivos(b, alvo.time).filter(x => x !== alvo).sort((p, q) => longe(p, d) - longe(q, d))[0];
-    [alvo, outro].forEach((x, i) => {
+    const outros = vivos(b, alvo.time).filter(x => x !== alvo).sort((p, q) => longe(p, d) - longe(q, d));
+    const todos = d.especial && primeira(b, `s${d.id}`) ? [alvo, ...outros, alvo, ...outros] : [alvo, outros[0]];
+    todos.forEach((x, i) => {
       if (!x?.vivo) return;
       avisar(b, 'flecha', { x: d.x, y: d.y, ax: x.x, ay: x.y });
       ferir(b, x, d.poder, 'flecha', .12 + i * .06);
     });
   }
-  if (d.efeito === 'explosao' && primeira(b, `x${d.id}`)) explodir(b, alvo.x, alvo.y, d.raio, d.poder, d.time);
+  if (d.efeito === 'explosao' && (d.especial || primeira(b, `x${d.id}`))) explodir(b, alvo.x, alvo.y, d.raio * (d.especial ? 1.3 : 1), d.poder, d.time);
+  if (d.efeito === 'gelo' && d.especial && primeira(b, `f${d.id}`)) for (const x of vivos(b, alvo.time)) { x.gelo = 1; avisar(b, 'gelo', { id: x.id, x: x.x, y: x.y }); }
   if (!alvo.vivo) return;
   const onde = { id: alvo.id, x: alvo.x, y: alvo.y };
   if (d.efeito === 'gelo' && primeira(b, `f${d.id}`)) { alvo.gelo = 1; avisar(b, 'gelo', onde); }
@@ -144,14 +170,14 @@ function encontro(b, p, q) {
     const [d, alvo] = p.time === b.vez ? [p, q] : [q, p];
     // quem atravessa só esbarra de verdade quando já está quase parando
     if (d.efeito === 'atravessa' && rapidez(d) > 110) {
-      if (!b.toques[`g${d.id}-${alvo.id}`]) { golpear(b, d, alvo, rapidez(d)); d.vx *= .93; d.vy *= .93; }
+      if (!b.toques[`g${d.id}-${alvo.id}`]) { golpear(b, d, alvo, rapidez(d)); if (!d.especial) { d.vx *= .93; d.vy *= .93; } }
       return;
     }
     // o alvo resiste em dobro: quem foi lançado ricocheteia e segue batendo
-    golpear(b, d, alvo, chocar(d, alvo, d.m, alvo.m * 2));
+    golpear(b, d, alvo, chocar(d, alvo, massa(d), alvo.m * 2));
     return;
   }
-  const vn = chocar(p, q, p.m, q.m);
+  const vn = chocar(p, q, massa(p), massa(q));
   if (!vn) return;
   if (p.time === b.vez) {
     tocarAliado(b, p, q); tocarAliado(b, q, p);
@@ -198,7 +224,7 @@ function conferirFim(b) {
 function encerrar(b) {
   if (b.combo > 1) avisar(b, 'combo', { n: b.combo, time: b.vez });
   const d = b.discos.find(x => x.id === b.lancado);
-  d.furia = 1;
+  d.furia = 1; d.especial = false;
   if (d.vivo && d.efeito === 'reergue' && d.usos < 3 && b.rodada % 2 === 0) {
     const caido = b.discos.find(x => !x.vivo && x.time === d.time);
     if (caido) {
@@ -243,9 +269,9 @@ export function preverCaminho(b, id, ang, forca, limite = 300) {
     if (!andando(d)) break;
     pts.push([d.x, d.y]);
     const alvo = c.discos.find(x => x !== d && x.vivo && !furados.includes(x.id) && longe(x, d) < x.r + d.r);
-    if (alvo && d.efeito === 'atravessa' && alvo.time !== d.time && rapidez(d) > 110) { furados.push(alvo.id); d.vx *= .93; d.vy *= .93; }
+    if (alvo && d.efeito === 'atravessa' && alvo.time !== d.time && rapidez(d) > 110) { furados.push(alvo.id); if (!d.especial) { d.vx *= .93; d.vy *= .93; } }
     else if (alvo) {
-      chocar(d, alvo, d.m, alvo.m * (alvo.time === d.time ? 1 : 2));
+      chocar(d, alvo, massa(d), alvo.m * (alvo.time === d.time ? 1 : 2));
       return { pts, furados, alvo: alvo.id, volta: [d.vx, d.vy], empurra: [alvo.vx, alvo.vy] };
     }
     for (const o of c.obs) {

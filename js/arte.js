@@ -166,6 +166,7 @@ const RETRATOS = {
 const FUNDO = { gosma: '#23452a', goblin: '#5a3c22', orc: '#6b2d22', morcego: '#d5a13f', aranha: '#b7b24a', esqueleto: '#3b3f63',
   xama: '#31554d', golem: '#593222', diabrete: '#3a2140', reigosma: '#35255c', rainha: '#22243f', dragao: '#2b1c33' };
 
+export const ARO = { r: 89, w: 9, heroi: '#5fe04a', monstro: '#f0343c' };
 const guardados = new Map();
 // Disco pronto num canvas quadrado. Borda lisa e clara = herói; borda escura com rebites = monstro.
 export function disco(tipo, px, apagado = false) {
@@ -179,22 +180,20 @@ export function disco(tipo, px, apagado = false) {
   }
   const c = cv.getContext('2d'), heroi = HEROIS[tipo];
   c.translate(px / 2, px / 2); c.scale(px / 202, px / 202);
-  bola(c, T, 0, 0, 100);
-  if (heroi) { bola(c, '#b9822a', 0, 0, 96); bola(c, '#ffe9a9', 0, -2, 93); bola(c, '#f1c453', 0, 2, 89); }
-  else {
-    bola(c, '#6d1a1f', 0, 0, 96); bola(c, '#b8323a', 0, -3, 92);
-    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; bola(c, '#ffd0b8', Math.cos(a) * 88, Math.sin(a) * 88, 4.5, 4.5, 2.5); }
-  }
-  bola(c, T, 0, 0, 82);
-  c.save(); c.beginPath(); c.arc(0, 0, 78, 0, 7); c.clip();
+  // borda preta grossa com um aro colorido: verde e inteiro = herói; vermelho e em gomos = monstro
+  bola(c, '#15090f', 0, 0, 100);
+  c.lineWidth = ARO.w; c.strokeStyle = heroi ? ARO.heroi : ARO.monstro;
+  if (!heroi) c.setLineDash([ARO.r * Math.PI / 6 - 5, 5]);
+  c.beginPath(); c.arc(0, 0, ARO.r, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+  c.save(); c.beginPath(); c.arc(0, 0, 80, 0, 7); c.clip();
   const cor = heroi ? heroi.cor : FUNDO[tipo];
   c.fillStyle = cor; c.fillRect(-100, -100, 200, 200);
   c.fillStyle = 'rgba(255,255,255,.14)';
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .2; c.beginPath(); c.moveTo(0, 10); c.arc(0, 10, 150, a, a + .38); c.fill(); }
-  c.translate(0, 8); c.scale(.82, .82);
+  c.translate(0, -5); c.scale(.97, .97);
   RETRATOS[tipo](c);
   c.restore();
-  traco(c, 'rgba(255,255,255,.55)', 5, 'M-66-62A90 90 0 0 1-8-90');
+  traco(c, 'rgba(255,255,255,.4)', 5, 'M-58-46A74 74 0 0 1-18-72');
   if (guardados.size > 160) guardados.clear();
   guardados.set(chave, cv);
   return cv;
