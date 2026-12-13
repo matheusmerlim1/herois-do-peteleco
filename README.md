@@ -17,8 +17,9 @@ O disco ricocheteia nas paredes, e cada golpe seguido aumenta o combo. São 15 f
 
 ## Rodar
 
-- Celular Android 8 ou mais novo: instalar `apk/herois-do-peteleco-<versão>.apk`.
-- Navegador: `npm run jogar` e abrir http://localhost:8028 (módulos JS não abrem por `file://`).
+- Navegador: https://matheusmerlim1.github.io/herois-do-peteleco/
+- Celular Android 8 ou mais novo: [baixar o APK](https://github.com/matheusmerlim1/herois-do-peteleco/releases/latest/download/herois-do-peteleco.apk).
+- No PC, para desenvolver: `npm run jogar` e abrir http://localhost:8028 (módulos JS não abrem por `file://`).
 
 ## Desenvolver
 
@@ -28,3 +29,4 @@ O disco ricocheteia nas paredes, e cada golpe seguido aumenta o combo. São 15 f
 - `npm run balanco`: simula partidas e mostra a taxa de vitória de cada fase. Rodar ao mudar `dados.js`.
 - `bash android/gerar-apk.sh`: gera o APK (sem Gradle). Antes, subir `version` no `package.json`.
 - Fontes Lilita One e Alegreya Sans, licença OFL (`fontes/LICENCAS.txt`).
+- Publicar versão: gerar o APK, copiar como `herois-do-peteleco.apk` (o link de baixar usa esse nome) e `gh release create vX.Y.Z herois-do-peteleco.apk`.

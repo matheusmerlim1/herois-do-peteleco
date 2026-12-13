@@ -9,6 +9,7 @@ VERSAO=$(node -p "require('./package.json').version"); IFS=. read -r a b c <<< "
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/assets/jogo" "$T/res/mipmap-xxxhdpi" "$T/cls" "$T/dex"
 cp -r index.html manifest.webmanifest css js fontes icones "$T/assets/jogo/"
+sed -i '/<!-- so-web -->/,/<!-- \/so-web -->/d' "$T/assets/jogo/index.html" # tira o botão de baixar e o do Portfólio
 cp icones/icone-192.png "$T/res/mipmap-xxxhdpi/icone.png"
 cp android/AndroidManifest.xml "$T/"; cp -r android/src "$T/src"
 RAIZ="$PWD"; cd "$T"
