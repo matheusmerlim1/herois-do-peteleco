@@ -1,0 +1,11 @@
+{
+  "name": "herois-do-peteleco",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "balanco": "node ferramentas/balanco.js",
+    "jogar": "python -m http.server 8028"
+  }
+}

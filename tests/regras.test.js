@@ -1,0 +1,140 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FASES, ARENAS, HEROIS, INIMIGOS, POSICOES } from '../js/dados.js';
+import { criarBatalha, lancar, passo, disponiveis, preverCaminho, clonar, HEROI, MONSTRO } from '../js/batalha.js';
+import { escolher } from '../js/ia.js';
+import * as P from '../js/progresso.js';
+
+const CIMA = -Math.PI / 2;
+const dentro = (pol, x, y) => {
+  let r = false;
+  for (let i = 0, j = pol.length - 2; i < pol.length; j = i, i += 2) {
+    const ax = pol[i], ay = pol[i + 1], bx = pol[j], by = pol[j + 1];
+    if (ay > y !== by > y && x < (bx - ax) * (y - ay) / (by - ay) + ax) r = !r;
+  }
+  return r;
+};
+const borda = (pol, x, y) => {
+  let m = 1e9;
+  for (let i = 0; i < pol.length; i += 2) {
+    const j = (i + 2) % pol.length, ex = pol[j] - pol[i], ey = pol[j + 1] - pol[i + 1];
+    const t = Math.max(0, Math.min(1, ((x - pol[i]) * ex + (y - pol[i + 1]) * ey) / (ex * ex + ey * ey)));
+    m = Math.min(m, Math.hypot(x - pol[i] - ex * t, y - pol[i + 1] - ey * t));
+  }
+  return m;
+};
+const rodar = b => { let n = 0; while (b.fase === 'movendo' && n++ < 5000) passo(b); assert.notEqual(b.fase, 'movendo', 'os discos precisam parar'); };
+// campo limpo com heróis e monstros nas posições dadas
+const cena = (herois, monstros, obs = []) => {
+  const b = criarBatalha({ arena: 'patio', nivel: 1, ini: monstros, obs }, herois.map(h => h[0]));
+  herois.forEach((h, i) => { b.discos[i].x = h[1]; b.discos[i].y = h[2]; });
+  return b;
+};
+const INICIAL = ['guerreiro', 'curandeira', 'arqueira', 'guardia'];
+
+test('fases: tudo cabe dentro da arena e nada nasce sobreposto', () => {
+  FASES.forEach(f => {
+    const pol = ARENAS[f.arena];
+    const c = [...f.ini.map(([t, x, y]) => ({ t, x, y, r: INIMIGOS[t].r })), ...f.obs.map(([t, x, y, r]) => ({ t, x, y, r })),
+      ...POSICOES.map(([x, y]) => ({ t: 'herói', x, y, r: 29 }))];
+    c.forEach((a, i) => {
+      assert.ok(dentro(pol, a.x, a.y) && borda(pol, a.x, a.y) >= a.r, `${f.nome}: ${a.t} fora (${a.x},${a.y})`);
+      c.slice(i + 1).forEach(b => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r, `${f.nome}: ${a.t} sobre ${b.t}`));
+    });
+    if (f.libera) assert.ok(HEROIS[f.libera]);
+  });
+});
+test('discos nunca saem da arena nem ficam rodando para sempre', () => {
+  let s = 3; const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  for (const f of FASES) for (let k = 0; k < 25; k++) {
+    const b = criarBatalha(f, ['guardia', 'ladino', 'arqueira', 'mago']);
+    for (let j = 0; j < 8 && !b.fim; j++) {
+      const d = disponiveis(b);
+      lancar(b, d[Math.floor(r() * d.length)].id, r() * 6.283, 1); rodar(b);
+      for (const x of b.discos) if (x.vivo) assert.ok(dentro(b.arena, x.x, x.y), `${f.nome}: ${x.tipo} saiu (${x.x},${x.y})`);
+    }
+  }
+});
+test('guerreiro tira mais vida que os outros na mesma batida', () => {
+  const tira = h => {
+    const b = cena([[h, 200, 400]], [['orc', 200, 200]]), g = b.discos[1];
+    lancar(b, 1, CIMA, 1); while (g.hp === g.hpMax) passo(b);
+    return g.hpMax - g.hp;
+  };
+  for (const h of ['curandeira', 'guardia', 'mago', 'ladino']) assert.ok(tira('guerreiro') > tira(h), h);
+});
+test('curandeira cura o aliado tocado e a si mesma', () => {
+  const b = cena([['curandeira', 200, 500], ['guerreiro', 200, 400]], [['gosma', 60, 60]]);
+  b.discos[0].hp = 30; b.discos[1].hp = 30;
+  lancar(b, 1, CIMA, .4); rodar(b);
+  assert.equal(b.discos[1].hp, 52); assert.equal(b.discos[0].hp, 40);
+});
+test('efeito vale também na carambola: guerreiro empurra a arqueira e ela atira', () => {
+  const b = cena([['guerreiro', 200, 500], ['arqueira', 200, 420]], [['golem', 200, 280]]);
+  lancar(b, 1, CIMA, .7); rodar(b);
+  assert.ok(b.ev.some(e => e.t === 'flecha'));
+});
+test('arqueira atira flecha no tocado e no mais próximo', () => {
+  const b = cena([['arqueira', 200, 400]], [['golem', 200, 250], ['gosma', 340, 100]]);
+  lancar(b, 1, CIMA, .5); rodar(b);
+  assert.equal(b.ev.filter(e => e.t === 'flecha').length, 2);
+  assert.ok(b.discos[2].hp <= 34 - 12);
+});
+test('mago explode em volta; barril também explode', () => {
+  const b = cena([['mago', 200, 400]], [['golem', 200, 250], ['gosma', 260, 230]]);
+  lancar(b, 1, CIMA, .6); rodar(b); assert.ok(b.discos[2].hp < 34);
+  const c = cena([['mago', 200, 400]], [['golem', 250, 200]], [['barril', 200, 250, 17]]);
+  lancar(c, 1, CIMA, .6); rodar(c); assert.ok(c.discos[1].hp < 85); assert.equal(c.obs[0].vivo, false);
+});
+test('gelo tira a vez; sozinho, o time congelado passa', () => {
+  const b = cena([['gelida', 200, 400]], [['orc', 200, 250]]);
+  lancar(b, 1, CIMA, .5); rodar(b);
+  assert.ok(b.ev.some(e => e.t === 'perdeu')); assert.equal(b.vez, HEROI); assert.equal(b.discos[1].gelo, 0);
+});
+test('ladino atravessa dois inimigos em linha', () => {
+  const b = cena([['ladino', 200, 450]], [['orc', 200, 300], ['orc', 200, 200]]);
+  lancar(b, 1, CIMA, 1); rodar(b);
+  assert.ok(b.discos[1].hp < 82 && b.discos[2].hp < 82);
+});
+test('barda deixa o aliado furioso e guardiã dá escudo', () => {
+  const b = cena([['barda', 200, 500], ['guerreiro', 200, 420]], [['gosma', 60, 60]]);
+  lancar(b, 1, CIMA, .3); rodar(b); assert.equal(b.discos[1].furia, 1.7);
+  const c = cena([['guardia', 200, 500], ['guerreiro', 200, 420]], [['gosma', 60, 60]]);
+  lancar(c, 1, CIMA, .3); rodar(c); assert.equal(c.discos[1].escudo, 16);
+});
+test('esqueleto levanta uma vez e Rei Gosma se divide', () => {
+  const b = cena([['guerreiro', 200, 400]], [['esqueleto', 200, 250], ['golem', 60, 60]]);
+  b.discos[1].hp = 1; lancar(b, 1, CIMA, .5);
+  while (b.discos[1].hp === 1) passo(b);
+  assert.ok(b.discos[1].vivo && b.ev.some(e => e.t === 'levanta'));
+  const c = cena([['guerreiro', 200, 400]], [['reigosma', 200, 200]]);
+  c.discos[1].hp = 85; lancar(c, 1, CIMA, 1); rodar(c);
+  assert.equal(c.discos.filter(d => d.tipo === 'gosma').length, 2);
+});
+test('cada herói joga uma vez antes de repetir, e a vez alterna', () => {
+  const b = criarBatalha(FASES[0], INICIAL), ids = [];
+  b.discos.forEach(d => { d.hp = d.hpMax = 9999; });
+  for (let i = 0; i < 9; i++) { const d = disponiveis(b)[0]; if (b.vez === HEROI) ids.push(d.id); lancar(b, d.id, 1, .2); rodar(b); }
+  assert.deepEqual(ids, [1, 2, 3, 4, 1]);
+  assert.equal(lancar(b, 1, 0, 1), false); // vez dos monstros
+});
+test('a mira prevista bate com o lançamento real', () => {
+  const b = criarBatalha(FASES[2], INICIAL), p = preverCaminho(b, 3, -1.2, 1), c = clonar(b);
+  lancar(c, 3, -1.2, 1); for (let i = 0; i < p.pts.length - 1; i++) passo(c);
+  const d = c.discos[2], u = p.pts.at(-2);
+  assert.ok(Math.hypot(d.x - u[0], d.y - u[1]) < 8);
+});
+test('IA escolhe jogada válida', () => {
+  const b = criarBatalha(FASES[14], INICIAL);
+  lancar(b, 1, 1, .1); rodar(b); assert.equal(b.vez, MONSTRO);
+  const j = escolher(b, { amostras: 12 }); assert.ok(lancar(b, j.id, j.ang, j.forca));
+});
+test('progresso: prêmio, treino, troca e dado salvo estragado', () => {
+  const p = P.novo(), g = P.premiar(p, 2, 1);
+  assert.equal(g.est, 2); assert.equal(g.liberou, 'mago'); assert.equal(p.fase, 3); assert.equal(P.premiar(p, 2, 1).liberou, '');
+  const o = p.ouro; assert.ok(P.treinar(p, 'mago')); assert.equal(p.ouro, o - 60);
+  P.escalar(p, 0, 'mago'); P.escalar(p, 1, 'mago');
+  assert.deepEqual(p.equipe, ['curandeira', 'mago', 'arqueira', 'guardia']);
+  assert.deepEqual(P.validar({ equipe: ['x', 'guerreiro'], ouro: 'abc', estrelas: 5 }), P.novo());
+  assert.equal(P.validar(p).niveis.mago, 2);
+});

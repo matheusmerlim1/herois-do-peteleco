@@ -1,0 +1,274 @@
+// Tela da batalha: lê o estado de batalha.js, desenha, recebe o dedo e solta o peteleco.
+import { LARGURA, ALTURA, INIMIGOS, HEROIS } from './dados.js';
+import { criarBatalha, lancar, passo, disponiveis, preverCaminho, HEROI } from './batalha.js';
+import { DT, rapidez } from './fisica.js';
+import { pensar } from './ia.js';
+import { disco, cenario, obstaculo } from './arte.js';
+import { tocar, vibrar } from './som.js';
+
+const PUXAO = 125, MINIMO = .14; // puxão para força total; abaixo do mínimo, cancela
+const TINTA = '#24161c', LETRA = "'Lilita One', sans-serif";
+const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
+  const c = canvas.getContext('2d');
+  let b = null, regiao = 0, ia = {}, fundo = null, esc = 1, ox = 0, oy = 0, dpr = 1, rodando = false, pausado = false;
+  let sel = 0, mira = null, puxo = null, cpu = null, sobra = 0, trava = 0, treme = 0, agora = 0, fimEm = 0, semente = 1, guia = false;
+  let fx = [], fila = [], vista = new Map(), rastro = [], pulos = new Map();
+
+  const doDisco = id => b.discos.find(d => d.id === id);
+  const minhaVez = () => b && b.fase === 'mirar' && b.vez === HEROI && !b.fim;
+
+  function medir() {
+    const q = canvas.getBoundingClientRect();
+    if (!q.width || !b) return;
+    dpr = Math.min(3, devicePixelRatio || 1);
+    canvas.width = Math.round(q.width * dpr); canvas.height = Math.round(q.height * dpr);
+    esc = Math.min(q.width / LARGURA, q.height / ALTURA);
+    ox = (q.width - LARGURA * esc) / 2; oy = (q.height - ALTURA * esc) / 2;
+    fundo = document.createElement('canvas'); fundo.width = canvas.width; fundo.height = canvas.height;
+    const f = fundo.getContext('2d');
+    f.setTransform(esc * dpr, 0, 0, esc * dpr, ox * dpr, oy * dpr);
+    cenario(f, regiao, b.arena, { x: -ox / esc, y: -oy / esc, w: q.width / esc, h: q.height / esc }, semente);
+  }
+  new ResizeObserver(medir).observe(canvas);
+
+  function comecar(fase, indice, equipe, niveis, op) {
+    b = criarBatalha(fase, equipe, niveis); regiao = fase.regiao; ia = op.ia; semente = indice + 1; guia = op.guia;
+    fx = []; fila = []; rastro = []; vista = new Map(); pulos = new Map(); cpu = null; mira = puxo = null;
+    fimEm = trava = treme = sobra = 0; pausado = false; sel = disponiveis(b)[0].id;
+    medir(); aoMudar();
+    if (!rodando) { rodando = true; let antes = performance.now(); requestAnimationFrame(function q(t) { if (!rodando) return; quadro(Math.min(.05, (t - antes) / 1000)); antes = t; requestAnimationFrame(q); }); }
+  }
+
+  // ---------- controle ----------
+  const ponto = e => { const q = canvas.getBoundingClientRect(); return { x: (e.clientX - q.left - ox) / esc, y: (e.clientY - q.top - oy) / esc }; };
+  canvas.addEventListener('pointerdown', e => {
+    if (!b || pausado || puxo) return;
+    const q = ponto(e), perto = (d, folga) => Math.hypot(d.x - q.x, d.y - q.y) < d.r + folga;
+    const inimigo = b.discos.find(d => d.vivo && d.time !== HEROI && perto(d, 2));
+    if (inimigo) aoDizer(`${INIMIGOS[inimigo.tipo].nome}: ${INIMIGOS[inimigo.tipo].resumo}`);
+    if (!minhaVez()) return;
+    const meu = disponiveis(b).filter(d => perto(d, 16)).sort((m, n) => Math.hypot(m.x - q.x, m.y - q.y) - Math.hypot(n.x - q.x, n.y - q.y))[0];
+    if (meu) escolherHeroi(meu.id);
+    else { const ja = b.discos.find(d => d.vivo && d.time === HEROI && perto(d, 4)); if (ja) aoDizer(`${HEROIS[ja.tipo].nome} já jogou. Use os outros primeiro.`); }
+    puxo = { id: e.pointerId, x: q.x, y: q.y };
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* toque já solto */ }
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!puxo || e.pointerId !== puxo.id || !minhaVez()) return;
+    const q = ponto(e), dx = puxo.x - q.x, dy = puxo.y - q.y;
+    apontar(Math.atan2(dy, dx), Math.min(1, Math.hypot(dx, dy) / PUXAO));
+  });
+  canvas.addEventListener('pointerup', e => { if (!puxo || e.pointerId !== puxo.id) return; puxo = null; soltar(); });
+  canvas.addEventListener('pointercancel', () => { puxo = null; mira = null; });
+
+  function apontar(ang, forca) {
+    mira = forca < MINIMO ? { ang, forca, pts: [], alvo: 0 } : { ang, forca, ...preverCaminho(b, sel, ang, forca) };
+  }
+  function soltar() {
+    const m = mira; mira = null;
+    if (m && m.forca >= MINIMO && minhaVez() && lancar(b, sel, m.ang, m.forca)) { guia = false; aoMudar(); }
+  }
+  function escolherHeroi(id) {
+    if (!minhaVez() || !disponiveis(b).some(d => d.id === id)) return false;
+    if (sel !== id) { sel = id; mira = null; tocar('clique'); }
+    aoMudar(); return true;
+  }
+  document.addEventListener('keydown', e => {
+    if (!minhaVez() || pausado || (e.target.closest?.('button') && !e.key.startsWith('Arrow'))) return;
+    const m = mira || { ang: -Math.PI / 2, forca: .8 }, passoAng = e.shiftKey ? .01 : .05;
+    if (e.key === 'ArrowLeft') apontar(m.ang - passoAng, m.forca);
+    else if (e.key === 'ArrowRight') apontar(m.ang + passoAng, m.forca);
+    else if (e.key === 'ArrowUp') apontar(m.ang, Math.min(1, m.forca + .05));
+    else if (e.key === 'ArrowDown') apontar(m.ang, Math.max(MINIMO, m.forca - .05));
+    else if (e.key === 'Enter' || e.key === ' ') { if (!mira) apontar(m.ang, m.forca); else soltar(); }
+    else if (e.key === 'Escape') mira = null;
+    else return;
+    e.preventDefault();
+  });
+
+  // ---------- acontecimentos ----------
+  const poeira = (x, y, n, cor, v = 160) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, q = v * (.3 + Math.random()); fx.push({ t: 'po', x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, cor, r: 2 + Math.random() * 3, vida: .45, d: .45 }); } };
+  const texto = (x, y, s, cor, tam = 24) => fx.push({ t: 'texto', x: Math.max(34, Math.min(LARGURA - 34, x + (Math.random() - .5) * 14)), y: y - 24, s, cor, tam, vida: .95, d: .95 });
+  const anel = (x, y, raio, cor) => fx.push({ t: 'anel', x, y, raio, cor, vida: .4, d: .4 });
+  const ver = id => { if (!vista.has(id)) vista.set(id, { hp: null, pisca: 0, some: 0 }); return vista.get(id); };
+
+  function mostrar(e) {
+    const f = (e.vn || 600) / 700;
+    if (e.t === 'lancar') { tocar('lancar', e.forca); rastro = []; }
+    if (e.t === 'dano') {
+      const v = ver(e.id); v.pisca = .16; v.alvo = null;
+      const forte = e.modo === 'batida', meu = doDisco(e.id).time === HEROI;
+      texto(e.x, e.y, e.q, e.modo === 'veneno' ? '#b6f06a' : meu ? '#ff8d7a' : '#ffe066', forte ? Math.min(38, 22 + e.q / 3) : 20);
+      if (forte) { tocar('batida', e.q / 30, e.combo); vibrar(Math.min(40, 10 + e.q)); poeira(e.x, e.y, 9, '#fff3c4', 220); trava = Math.min(.07, .02 + e.q / 700); treme = Math.min(7, 2 + e.q / 8); if (e.combo > 1) fx.push({ t: 'combo', n: e.combo, vida: .9, d: .9 }); }
+      else if (e.modo === 'veneno') tocar('veneno'); else if (e.modo === 'espinho' || e.modo === 'carambola') tocar('toque');
+      aoMudar();
+    }
+    if (e.t === 'cura') { if (e.q) texto(e.x, e.y, '+' + e.q, '#9df58b'); anel(e.x, e.y, 44, '#9df58b'); tocar('cura'); aoMudar(); }
+    if (e.t === 'flecha') { fx.push({ t: 'flecha', ...e, vida: .16, d: .16 }); tocar('flecha'); }
+    if (e.t === 'explosao') { fx.push({ t: 'explosao', ...e, vida: .5, d: .5 }); poeira(e.x, e.y, 16, '#ffb12e', 320); treme = 9; tocar('explosao'); vibrar(50); }
+    if (e.t === 'escudo') { anel(e.x, e.y, 46, '#ffe08a'); texto(e.x, e.y, 'Escudo', '#ffe08a', 18); tocar('escudo'); }
+    if (e.t === 'furia') { anel(e.x, e.y, 46, '#ff9ccb'); texto(e.x, e.y, 'Fúria', '#ffb3d7', 18); tocar('furia'); }
+    if (e.t === 'gelo') { anel(e.x, e.y, 50, '#bdeeff'); texto(e.x, e.y + 22, 'Congelou', '#bdeeff', 18); tocar('gelo'); }
+    if (e.t === 'veneno') { texto(e.x, e.y + 22, 'Veneno', '#b6f06a', 18); tocar('veneno'); }
+    if (e.t === 'levanta') { anel(e.x, e.y, 50, '#d9b8ff'); texto(e.x, e.y, 'Levantou!', '#e3ccff', 18); tocar('levanta'); ver(e.id).some = 0; aoMudar(); }
+    if (e.t === 'divide') { poeira(e.x, e.y, 18, '#8fe05a', 260); texto(e.x, e.y, 'Dividiu!', '#b9ec8c', 20); }
+    if (e.t === 'morte') { const d = doDisco(e.id); ver(e.id).some = .35; poeira(d.x, d.y, 18, d.time ? '#ff9d7a' : '#ffe9a9', 280); tocar('morte'); aoMudar(); }
+    if (e.t === 'parede' || e.t === 'toque') { tocar(e.t, f); poeira(e.x, e.y, 3, '#fff3d6', 90); }
+    if (e.t === 'mola') { tocar('mola'); pulos.set(`${e.ox},${e.oy}`, .25); }
+    if (e.t === 'perdeu') aoDizer(e.time ? 'Os monstros estão congelados. Jogue de novo!' : 'Sua equipe perdeu a vez.');
+    if (e.t === 'vez') {
+      if (e.time === HEROI) { const l = disponiveis(b); if (!l.some(d => d.id === sel)) sel = l[0].id; else if (doDisco(sel).agiu) sel = l[0].id; }
+      aoMudar();
+    }
+    if (e.t === 'fim') { fimEm = agora + 1.1; aoMudar(); }
+  }
+
+  // ---------- tempo ----------
+  function quadro(dt) {
+    if (!b || !fundo) return;
+    if (!pausado) {
+      agora += dt;
+      if (trava > 0) trava -= dt;
+      else {
+        sobra += dt;
+        while (sobra >= DT && trava <= 0) {
+          sobra -= DT;
+          if (b.fase === 'movendo') passo(b);
+          for (const e of b.ev) e.atraso ? fila.push({ em: agora + e.atraso, e }) : mostrar(e);
+          b.ev.length = 0;
+        }
+        if (trava > 0) sobra = 0;
+      }
+      fila = fila.filter(x => x.em > agora || (mostrar(x.e), false));
+      if (b.fase === 'movendo') { const d = doDisco(b.lancado); if (d.vivo) rastro.push({ x: d.x, y: d.y, v: rapidez(d) }); if (rastro.length > 26) rastro.shift(); } else rastro.shift();
+      for (const f of fx) f.vida -= dt;
+      fx = fx.filter(f => f.vida > 0);
+      treme = Math.max(0, treme - dt * 30);
+      for (const [k, v] of pulos) v > dt ? pulos.set(k, v - dt) : pulos.delete(k);
+      pensarCpu();
+      if (fimEm && agora > fimEm) { fimEm = 0; aoFim(b); }
+    }
+    desenhar(dt);
+  }
+  function pensarCpu() {
+    if (b.fase !== 'mirar' || b.vez === HEROI || b.fim) { cpu = null; return; }
+    cpu ??= { g: pensar(b, ia), desde: agora };
+    if (!cpu.r) { const t = performance.now(); while (!cpu.r && performance.now() - t < 7) { const q = cpu.g.next(); if (q.done) cpu.r = q.value; } if (cpu.r) cpu.mira = agora; return; }
+    if (agora - cpu.desde > .7 && agora - cpu.mira > .55) { const j = cpu.r; cpu = null; lancar(b, j.id, j.ang, j.forca); }
+  }
+
+  // ---------- desenho ----------
+  const circ = (x, y, r) => { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); };
+  function escrever(s, x, y, tam, cor, alfa = 1) {
+    c.globalAlpha = alfa; c.font = `${tam}px ${LETRA}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.lineWidth = tam * .28; c.strokeStyle = TINTA; c.strokeText(s, x, y); c.fillStyle = cor; c.fillText(s, x, y); c.globalAlpha = 1;
+  }
+  function desenharDisco(d, dt) {
+    const v = ver(d.id);
+    if (!d.vivo) { if (v.some <= 0) return; v.some -= pausado ? 0 : dt; }
+    v.hp = v.hp === null ? d.hp : v.hp + (d.hp - v.hp) * Math.min(1, dt * 9);
+    v.pisca = Math.max(0, v.pisca - dt);
+    const r = d.r * (d.vivo ? 1 + v.pisca * .9 : Math.max(0, v.some / .35)), im = disco(d.tipo, d.r * 2 * esc * dpr);
+    const pode = minhaVez() && d.time === HEROI && disponiveis(b).includes(d);
+    c.fillStyle = 'rgba(30,12,10,.32)'; circ(d.x + 2, d.y + 5, r); c.fill();
+    if (pode) {
+      const s = d.id === sel;
+      c.lineWidth = s ? 4 : 2.5; c.strokeStyle = s ? '#fff' : 'rgba(255,255,255,.75)';
+      circ(d.x, d.y, r + (s ? 6 + (calmo() ? 0 : Math.sin(agora * 5) * 1.6) : 3.5)); c.stroke();
+    }
+    c.save();
+    if (d.time === HEROI && minhaVez() && !pode) c.filter = 'saturate(.35) brightness(.8)';
+    c.drawImage(im, d.x - r, d.y - r, r * 2, r * 2); c.restore();
+    if (v.pisca > 0) { c.globalAlpha = v.pisca * 4; c.fillStyle = '#fff'; circ(d.x, d.y, r); c.fill(); c.globalAlpha = 1; }
+    if (!d.vivo) return;
+    if (d.gelo) { c.fillStyle = 'rgba(150,225,255,.6)'; circ(d.x, d.y, r); c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.stroke(); c.beginPath(); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + .5; c.moveTo(d.x - Math.cos(a) * r * .6, d.y - Math.sin(a) * r * .6); c.lineTo(d.x + Math.cos(a) * r * .6, d.y + Math.sin(a) * r * .6); } c.stroke(); }
+    if (d.veneno) for (let i = 0; i < 3; i++) { const f = (agora * .8 + i / 3) % 1; c.globalAlpha = 1 - f; c.fillStyle = '#a5ea4f'; circ(d.x + (i - 1) * r * .6, d.y + r * .3 - f * r * 1.3, 3.5); c.fill(); c.globalAlpha = 1; }
+    if (d.escudo) { c.lineWidth = 3.5; c.strokeStyle = '#ffe08a'; c.setLineDash([9, 5]); circ(d.x, d.y, r + 3); c.stroke(); c.setLineDash([]); }
+    if (d.furia > 1) { c.lineWidth = 3; c.strokeStyle = '#ff6fb0'; c.beginPath(); for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, q = r + (i % 2 ? 3 : 9); c.lineTo(d.x + Math.cos(a) * q, d.y + Math.sin(a) * q); } c.closePath(); c.stroke(); }
+    // barra de vida
+    const w = d.chefe ? 76 : 42, h = 7, x = d.x - w / 2, y = d.y + d.r - 3;
+    c.fillStyle = TINTA; c.beginPath(); c.roundRect(x - 2, y - 2, w + 4, h + 4, 5); c.fill();
+    c.fillStyle = '#6b5560'; c.beginPath(); c.roundRect(x, y, w, h, 3); c.fill();
+    const q = Math.max(0, v.hp / d.hpMax);
+    c.fillStyle = d.time === HEROI ? '#72d357' : '#ff6a4d'; c.beginPath(); c.roundRect(x, y, Math.max(3, w * q), h, 3); c.fill();
+    escrever(Math.max(0, Math.round(v.hp)), d.x, y + 3.5, 12, '#fff');
+  }
+  function desenharMira(d, m, cor) {
+    if (m.forca < MINIMO) return;
+    // elástico do puxão
+    const px = d.x - Math.cos(m.ang) * (d.r + m.forca * 62), py = d.y - Math.sin(m.ang) * (d.r + m.forca * 62);
+    c.lineCap = 'round';
+    c.strokeStyle = TINTA; c.lineWidth = 13; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(px, py); c.stroke();
+    c.strokeStyle = m.forca > .92 ? '#ff5a36' : m.forca > .55 ? '#ffb12e' : '#ffe9a9'; c.lineWidth = 8; c.stroke();
+    circ(px, py, 9); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = TINTA; c.stroke();
+    let ant = { x: d.x, y: d.y }, cam = 0;
+    for (const [x, y] of m.pts || []) {
+      cam += Math.hypot(x - ant.x, y - ant.y); ant = { x, y };
+      if (cam < 15) continue; cam = 0;
+      if (Math.hypot(x - d.x, y - d.y) < d.r + 6) continue;
+      circ(x, y, 4.2); c.fillStyle = TINTA; c.fill(); circ(x, y, 2.8); c.fillStyle = cor; c.fill();
+    }
+    if (m.alvo) { c.setLineDash([6, 5]); c.lineWidth = 3; c.strokeStyle = '#fff'; circ(ant.x, ant.y, d.r); c.stroke(); c.setLineDash([]); }
+  }
+  function desenhar(dt) {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(fundo, 0, 0);
+    const s = calmo() ? 0 : treme, sx = (Math.random() - .5) * s, sy = (Math.random() - .5) * s;
+    c.setTransform(esc * dpr, 0, 0, esc * dpr, (ox + sx * esc) * dpr, (oy + sy * esc) * dpr);
+    for (const o of b.obs) if (o.vivo) obstaculo(c, o, regiao, pulos.get(`${o.x},${o.y}`) || 0);
+    const l = doDisco(b.lancado);
+    if (l && rastro.length > 2) {
+      c.lineCap = 'round';
+      for (const [cor, larg] of [[l.time === HEROI ? HEROIS[l.tipo].cor : '#c7372f', 1.5], ['#fff6dc', .6]])
+        for (let i = 1; i < rastro.length; i++) { c.globalAlpha = i / rastro.length * .75 * Math.min(1, rastro[i].v / 350); c.strokeStyle = cor; c.lineWidth = l.r * larg * i / rastro.length; c.beginPath(); c.moveTo(rastro[i - 1].x, rastro[i - 1].y); c.lineTo(rastro[i].x, rastro[i].y); c.stroke(); }
+      c.globalAlpha = 1;
+    }
+    const meu = doDisco(sel);
+    if (mira && minhaVez()) desenharMira(meu, mira, '#fff');
+    if (cpu?.r && agora - cpu.mira > 0) { const d = doDisco(cpu.r.id); desenharMira(d, { ...cpu.r, forca: cpu.r.forca * Math.min(1, (agora - cpu.mira) / .4) }, '#ff8d7a'); }
+    for (const d of b.discos) desenharDisco(d, dt);
+    if (guia && minhaVez() && !mira) desenharGuia(meu);
+    for (const f of fx) desenharEfeito(f);
+  }
+  function desenharGuia(d) {
+    const f = calmo() ? 1 : Math.min(1, (agora % 2) / 1.2), x = d.x + 14 * f, y = d.y + 78 * f;
+    c.globalAlpha = .9; c.strokeStyle = '#fff'; c.lineWidth = 5; c.setLineDash([2, 10]); c.lineCap = 'round'; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(x, y); c.stroke(); c.setLineDash([]);
+    c.save(); c.translate(x - 6, y); c.scale(.62, .62); c.rotate(-.25);
+    const m = new Path2D('M0 0C6-6 14-2 15 5L18 26L38 30C46 32 48 38 47 46L43 66C42 72 38 76 32 76L14 76C8 76 4 73 1 68L-14 44C-17 38-10 32-4 36L4 43Z');
+    c.fillStyle = '#fff'; c.fill(m); c.lineWidth = 5; c.strokeStyle = TINTA; c.lineJoin = 'round'; c.stroke(m); c.restore(); c.globalAlpha = 1;
+  }
+  function desenharEfeito(f) {
+    const q = f.vida / f.d;
+    if (f.t === 'po') { const k = 1 - q; c.globalAlpha = q; c.fillStyle = f.cor; circ(f.x + f.vx * k * f.d, f.y + f.vy * k * f.d, f.r * q + .5); c.fill(); }
+    if (f.t === 'texto') escrever(f.s, f.x, f.y - (1 - q) * 30, f.tam * (q > .85 ? 1.35 - (1 - q) * 2.3 : 1), f.cor, Math.min(1, q * 2.5));
+    if (f.t === 'anel') { c.globalAlpha = q; c.strokeStyle = f.cor; c.lineWidth = 7 * q; circ(f.x, f.y, f.raio * (1.2 - q * .7)); c.stroke(); }
+    if (f.t === 'explosao') { c.globalAlpha = q * .75; c.fillStyle = '#ff8a2e'; circ(f.x, f.y, f.raio * (1 - q * q * .7)); c.fill(); c.globalAlpha = q; c.fillStyle = '#fff0b0'; circ(f.x, f.y, f.raio * .55 * q); c.fill(); c.lineWidth = 4; c.strokeStyle = '#fff0b0'; circ(f.x, f.y, f.raio * (1 - q * q * .7)); c.stroke(); }
+    if (f.t === 'flecha') {
+      const k = 1 - q, a = Math.atan2(f.ay - f.y, f.ax - f.x);
+      c.save(); c.translate(f.x + (f.ax - f.x) * k, f.y + (f.ay - f.y) * k); c.rotate(a); c.lineCap = 'round';
+      c.strokeStyle = TINTA; c.lineWidth = 7; c.beginPath(); c.moveTo(-26, 0); c.lineTo(6, 0); c.stroke(); c.strokeStyle = '#ffe9a9'; c.lineWidth = 3.5; c.stroke();
+      c.beginPath(); c.moveTo(16, 0); c.lineTo(2, -7); c.lineTo(2, 7); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = TINTA; c.stroke(); c.restore();
+    }
+    if (f.t === 'combo' && f === fx.findLast(x => x.t === 'combo')) escrever(`Combo ${f.n}×`, LARGURA / 2, 300, Math.min(64, 34 + f.n * 4) * (q > .85 ? 1 + (q - .85) * 3 : 1), f.n > 4 ? '#ff9d2e' : '#ffe066', Math.min(1, q * 3));
+    c.globalAlpha = 1;
+  }
+
+  return {
+    comecar, escolherHeroi, pausar(v) { pausado = v; mira = puxo = null; }, parar() { rodando = false; b = null; },
+    get estado() { return b; }, get selecionado() { return sel; }, minhaVez,
+    // posição de um disco na página, em px (usada nos testes de toque)
+    naPagina(id) { const d = doDisco(id), q = canvas.getBoundingClientRect(); return { x: q.left + ox + d.x * esc, y: q.top + oy + d.y * esc, esc }; },
+  };
+}
+
+// Miniatura da fase (janela que abre ao tocar na trilha).
+export function miniatura(canvas, fase, indice) {
+  const dpr = Math.min(3, devicePixelRatio || 1), w = canvas.clientWidth || 130, h = w * ALTURA / LARGURA, e = w * dpr / LARGURA;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  const c = canvas.getContext('2d'); c.scale(e, e);
+  const b = criarBatalha(fase, []);
+  cenario(c, fase.regiao, b.arena, { x: 0, y: 0, w: LARGURA, h: ALTURA }, indice + 1);
+  for (const o of b.obs) obstaculo(c, o, fase.regiao);
+  for (const d of b.discos) c.drawImage(disco(d.tipo, d.r * 2.6 * e), d.x - d.r * 1.3, d.y - d.r * 1.3, d.r * 2.6, d.r * 2.6);
+}

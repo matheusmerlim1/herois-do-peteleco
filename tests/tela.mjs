@@ -1,0 +1,54 @@
+// Teste de ponta a ponta num celular emulado: node tests/tela.mjs [pasta para capturas] [largura] [altura]
+import assert from 'node:assert/strict';
+import { abrir, espera } from '../ferramentas/navegador.js';
+const [pasta, w, h] = [process.argv[2], +process.argv[3] || 390, +process.argv[4] || 844];
+const n = await abrir({ w, h });
+const foto = nome => pasta && n.foto(`${pasta}/${nome}.png`);
+const clicar = async s => { const q = await n.js(`(()=>{const e=${s};e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`); await n.tocarEm(q.x, q.y); };
+const texto = t => `[...document.querySelectorAll('button')].find(b=>b.checkVisibility()&&b.textContent.trim().startsWith('${t}'))`;
+const ate = async (cond, seg) => { for (let i = 0; i < seg * 10; i++) { if (await n.js(cond)) return; await espera(100); } assert.fail('demorou: ' + cond); };
+try {
+  await clicar(`document.querySelectorAll('.no')[0]`); await clicar(texto('Jogar')); await espera(400);
+  // puxão curto cancela
+  let q = await n.js(`jogo.tela.naPagina(1)`);
+  await n.puxar(q.x, q.y, q.x + 3, q.y + 6); await n.toque('touchEnd'); await espera(100);
+  assert.equal(await n.js(`jogo.tela.estado.jogadas`), 0);
+  // puxão de verdade lança, e depois o monstro joga sozinho
+  await n.puxar(q.x, q.y, q.x - 5, q.y + 120); await foto('mira'); await n.toque('touchEnd');
+  await ate(`jogo.tela.estado.jogadas===2&&jogo.tela.minhaVez()`, 15);
+  // quem já jogou não repete; tocar no cartão troca o herói
+  await clicar(`document.querySelectorAll('#cartas button')[0]`); assert.notEqual(await n.js(`jogo.tela.selecionado`), 1);
+  await clicar(`document.querySelectorAll('#cartas button')[3]`); assert.equal(await n.js(`jogo.tela.selecionado`), 4);
+  // pausa congela e continua
+  await clicar(`document.querySelector('#pausar')`); await foto('pausa'); await clicar(texto('Continuar'));
+  // vence: deixa os monstros por um fio e joga até acabar
+  await n.js(`jogo.tela.estado.discos.forEach(d=>{if(d.time)d.hp=1;else d.hp=d.hpMax=900})`);
+  for (let i = 0; i < 25 && !(await n.js(`jogo.tela.estado.fim`)); i++) {
+    if (!(await n.js(`jogo.tela.minhaVez()`))) { await espera(300); i--; continue; }
+    const t = await n.js(`(()=>{const b=jogo.tela.estado,d=b.discos.find(x=>x.id===jogo.tela.selecionado),m=b.discos.filter(x=>x.vivo&&x.time)[0],p=jogo.tela.naPagina(d.id),a=Math.atan2(m.y-d.y,m.x-d.x);return{...p,ax:p.x-Math.cos(a)*118*p.esc,ay:p.y-Math.sin(a)*118*p.esc}})()`);
+    await n.puxar(t.x, t.y, t.ax, t.ay); await n.toque('touchEnd'); await espera(300);
+  }
+  await ate(`document.querySelector('#janela').open`, 10); await foto('vitoria');
+  assert.equal(await n.js(`document.querySelector('#j-titulo').textContent`), 'Vitória!');
+  await clicar(texto('Próxima fase')); assert.match(await n.js(`document.querySelector('#j-titulo').textContent`), /^2\./);
+  await clicar(texto('Voltar'));
+  // ouro vira treino e o progresso fica salvo
+  await clicar(`document.querySelector('[data-aba=herois]')`); await clicar(`document.querySelector('#treinar-guerreiro')`);
+  assert.equal(await n.js(`JSON.parse(localStorage['peteleco-v1']).niveis.guerreiro`), 2);
+  await n.js(`localStorage['peteleco-v1']=JSON.stringify({fase:15,ouro:900,estrelas:Array(15).fill(2),niveis:{guerreiro:4,curandeira:3,arqueira:3,guardia:3,mago:3,gelida:3,ladino:3,barda:8}})`);
+  await n.cmd('Page.reload'); await espera(1200); await foto('trilha-fim');
+  await n.js(`document.querySelector('#trilha').scrollTop=750`); await espera(150); await foto('trilha-meio');
+  await clicar(`document.querySelector('[data-aba=herois]')`); await foto('herois');
+  await clicar(texto('Escalar')); await foto('troca'); await clicar(`document.querySelector('.trocas button')`);
+  assert.equal(await n.js(`JSON.parse(localStorage['peteleco-v1']).equipe[0]`), 'mago');
+  await clicar(`document.querySelector('[data-aba=ajuda]')`); await n.js(`document.querySelector('#ajuda').scrollTop=0`); await foto('ajuda');
+  for (const i of [3, 9, 14]) { await n.js(`jogo.jogar(${i})`); await espera(500); await foto('fase' + (i + 1)); }
+  // uma jogada forte na última fase, para ver os efeitos
+  q = await n.js(`jogo.tela.naPagina(3)`); await n.puxar(q.x, q.y, q.x + 25, q.y + 125); await n.toque('touchEnd'); await espera(420); await foto('golpe'); 
+  // Voltar do Android: pausa, depois continua
+  await espera(300); assert.equal(await n.js(`voltar()`), true); assert.ok(await n.js(`document.querySelector('#janela').open`)); assert.equal(await n.js(`voltar()`), true);
+  assert.ok(await n.js(`document.documentElement.scrollWidth<=innerWidth`));
+  assert.deepEqual(n.erros, []);
+  console.log('tela: tudo certo');
+} catch (e) { console.error(e); await foto('falha'); console.error(n.erros); process.exitCode = 1; }
+await n.fechar();

@@ -1,0 +1,235 @@
+// Telas e navegação: trilha, heróis, ajuda, janelas e a ponte com a batalha.
+import { FASES, HEROIS, INIMIGOS, OBSTACULOS, REGIOES } from './dados.js';
+import { HEROI, atributo, disponiveis, vivos } from './batalha.js';
+import { criarTela, miniatura } from './tela.js';
+import { disco, obstaculo, mapaSVG, pontoMapa } from './arte.js';
+import * as P from './progresso.js';
+import * as som from './som.js';
+
+const $ = s => document.querySelector(s);
+let p = P.carregar(), faseAtual = 0;
+const salvar = () => P.salvar(p);
+const el = (tag, at = {}, ...filhos) => {
+  const e = document.createElement(tag);
+  for (const k in at) k in e ? e[k] = at[k] : e.setAttribute(k, at[k]);
+  e.append(...filhos);
+  return e;
+};
+function retrato(tipo, px) {
+  const cv = el('canvas', { 'aria-hidden': 'true' });
+  cv.width = cv.height = px * Math.min(3, devicePixelRatio || 1);
+  cv.getContext('2d').drawImage(disco(tipo, cv.width), 0, 0);
+  return cv;
+}
+const ESTRELA = 'M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z';
+function estrelas(n) {
+  const s = el('span', { className: 'estrelas', role: 'img', 'aria-label': `${n} de 3 estrelas` });
+  s.innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < n ? 'tem' : ''}"><path d="${ESTRELA}"/></svg>`).join('');
+  return s;
+}
+const botao = (txt, fn, classe = '') => el('button', { type: 'button', className: 'botao ' + classe, onclick: () => { som.tocar('clique'); fn(); } }, txt);
+const botoes = (...b) => el('div', { className: 'botoes' }, ...b);
+
+// ---------- janela ----------
+// aoFechar: o que fazer se a pessoa fechar sem escolher (Esc, Voltar ou toque fora)
+const janela = $('#janela');
+let aoFechar = null;
+function abrir(titulo, conteudo, fechou = null) {
+  const h = el('h2', { id: 'j-titulo', tabIndex: -1 }, titulo);
+  $('#j-corpo').replaceChildren(h, ...conteudo);
+  aoFechar = fechou;
+  if (!janela.open) janela.showModal();
+  janela.scrollTop = 0; h.focus({ preventScroll: true });
+}
+function fechar() { aoFechar = null; janela.close(); }
+function dispensar() { const f = aoFechar; fechar(); f?.(); }
+janela.addEventListener('cancel', e => { e.preventDefault(); dispensar(); });
+janela.addEventListener('click', e => {
+  if (e.target !== janela || tela.estado?.fim) return;
+  const q = janela.getBoundingClientRect();
+  if (e.clientX < q.left || e.clientX > q.right || e.clientY < q.top || e.clientY > q.bottom) dispensar();
+});
+
+// ---------- trilha ----------
+function desenharMapa() {
+  const n = FASES.length, alt = pontoMapa(0, n).y + 130, { fundo, enfeites } = mapaSVG(n, alt), mapa = $('#mapa');
+  mapa.style.height = alt + 'px';
+  mapa.innerHTML = `<svg class="terreno" aria-hidden="true" viewBox="0 0 100 ${alt}" preserveAspectRatio="none">${fundo}</svg>${enfeites}`;
+  REGIOES.forEach((r, g) => {
+    const d = el('div', { className: 'regiao' }, el('span', {}, r.nome));
+    d.style.top = pontoMapa(g * 5, n).y + 76 + 'px'; mapa.append(d);
+  });
+  FASES.forEach((f, i) => {
+    const aberta = i <= p.fase, q = pontoMapa(i, n), chefe = f.ini.find(x => INIMIGOS[x[0]].chefe);
+    const b = el('button', { type: 'button', className: `no${aberta ? '' : ' trancada'}${i === p.fase ? ' atual' : ''}${chefe ? ' chefe' : ''}` },
+      el('span', { className: 'medalha' }, retrato(f.ini[0][0], chefe ? 92 : 74), el('span', { className: 'num' }, i + 1)),
+      el('b', {}, aberta ? f.nome : 'Trancada'));
+    b.style.left = q.x + '%'; b.style.top = q.y + 'px';
+    if (aberta && p.estrelas[i]) b.append(estrelas(p.estrelas[i]));
+    b.onclick = () => aberta ? abrirFase(i) : abrir('Fase trancada', [el('p', {}, `Vença a fase ${i} para abrir esta.`), botoes(botao('Entendi', fechar))]);
+    mapa.append(b);
+  });
+}
+function irParaAtual() {
+  const i = Math.min(p.fase, FASES.length - 1), s = $('#trilha');
+  s.scrollTop = pontoMapa(i, FASES.length).y - s.clientHeight * .55;
+}
+
+function abrirFase(i) {
+  const f = FASES[i], cv = el('canvas', { 'aria-hidden': 'true' }), lista = el('ul'), conta = new Map();
+  f.ini.forEach(([t]) => conta.set(t, (conta.get(t) || 0) + 1));
+  for (const [t, q] of conta) lista.append(el('li', {}, el('b', {}, `${q > 1 ? q + '× ' : ''}${INIMIGOS[t].nome}: `), INIMIGOS[t].resumo));
+  for (const t of new Set(f.obs.map(o => o[0]))) lista.append(el('li', {}, el('b', {}, OBSTACULOS[t].nome + ': '), OBSTACULOS[t].resumo));
+  const premio = f.libera && !p.niveis[f.libera] ? [el('p', {}, 'Prêmio: novo herói, ', el('b', {}, HEROIS[f.libera].classe), '.')] : [];
+  abrir(`${i + 1}. ${f.nome}`, [estrelas(p.estrelas[i]), el('div', { className: 'ficha' }, cv, lista), ...premio,
+    botoes(botao('Jogar', () => { fechar(); jogar(i); }), botao('Voltar', fechar, 'fraco'))]);
+  miniatura(cv, f, i);
+}
+
+// ---------- heróis ----------
+function desenharHerois() {
+  $('#equipe').replaceChildren(...p.equipe.map(h => el('div', {}, retrato(h, 84), HEROIS[h].nome)));
+  const ordem = Object.keys(HEROIS).sort((a, b) => !!p.niveis[b] - !!p.niveis[a]);
+  $('#lista-herois').replaceChildren(...ordem.map(h => {
+    const d = HEROIS[h], n = p.niveis[h];
+    const info = el('div', {}, el('h3', {}, d.nome + ' ', el('small', {}, d.classe)), el('p', {}, d.resumo));
+    const li = el('li', { className: n ? '' : 'trancado' }, retrato(h, 76), info);
+    if (!n) { info.append(el('p', { className: 'numeros' }, `Vença a fase ${FASES.findIndex(f => f.libera === h) + 1} para chamar.`)); return li; }
+    info.append(el('p', { className: 'numeros' }, `Nível ${n} · Vida ${atributo(d.hp, n)} · Ataque ${atributo(d.atq, n)}`));
+    const ac = el('div', { className: 'acoes' });
+    if (n < P.NIVEL_MAX) {
+      const t = botao('Treinar ', () => { if (P.treinar(p, h)) { som.tocar('furia'); salvar(); atualizar(); $(`#treinar-${h}`)?.focus(); } }, 'curto');
+      t.id = 'treinar-' + h; t.disabled = p.ouro < P.custo(n);
+      t.append(el('span', { className: 'moeda' }), ` ${P.custo(n)}`);
+      t.setAttribute('aria-label', `Treinar ${d.nome}: ${P.custo(n)} de ouro`); ac.append(t);
+    } else ac.append(el('b', {}, 'Nível máximo'));
+    if (!p.equipe.includes(h)) { const b = botao('Escalar', () => escalar(h), 'curto fraco'); b.setAttribute('aria-label', 'Escalar ' + d.nome); ac.append(b); }
+    li.append(ac);
+    return li;
+  }));
+}
+function escalar(h) {
+  abrir(`Quem sai para ${HEROIS[h].nome} entrar?`, [
+    el('div', { className: 'trocas' }, ...p.equipe.map((x, i) => el('button', { type: 'button', onclick: () => { P.escalar(p, i, h); salvar(); fechar(); atualizar(); } }, retrato(x, 70), HEROIS[x].nome))),
+    botoes(botao('Cancelar', fechar, 'fraco'))]);
+}
+
+// ---------- batalha ----------
+let dicaTempo = 0;
+const tela = criarTela($('#campo'), { aoMudar: atualizarBatalha, aoFim: terminar, aoDizer: dizer });
+function dizer(t) { // recado que fica um instante no lugar da dica
+  $('#dica').textContent = t; clearTimeout(dicaTempo);
+  dicaTempo = setTimeout(() => { dicaTempo = 0; atualizarBatalha(); }, 2600);
+}
+const por = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+
+function jogar(i) {
+  faseAtual = i; som.acordar();
+  $('#batalha').hidden = false;
+  for (const s of ['#topo', '#telas', '#abas']) $(s).inert = true;
+  $('#b-nome').textContent = `${i + 1}. ${FASES[i].nome}`;
+  clearTimeout(dicaTempo); dicaTempo = 0;
+  $('#cartas').replaceChildren(...p.equipe.map((h, k) => el('button', { type: 'button',
+    onclick: () => { if (!tela.escolherHeroi(k + 1) && tela.minhaVez()) dizer(`${HEROIS[h].nome} não pode jogar agora.`); } },
+    retrato(h, 34), el('b', {}, HEROIS[h].nome), el('small'), el('span', { className: 'barra' }, el('i')))));
+  tela.comecar(FASES[i], i, p.equipe, p.niveis, { ia: P.iaDaFase(i), guia: i === 0 && !p.estrelas[0] });
+  document.activeElement?.blur();
+}
+function atualizarBatalha() {
+  const b = tela.estado; if (!b) return;
+  const meu = b.vez === HEROI, pode = disponiveis(b, HEROI);
+  por($('#b-vez'), b.fim ? (b.fim === 'vitoria' ? 'Vitória!' : 'Derrota') : meu ? 'Sua vez' : 'Vez dos monstros');
+  $('#b-vez').classList.toggle('deles', !meu); por($('#b-rodada'), 'Rodada ' + b.rodada);
+  [...$('#cartas').children].forEach((bt, k) => {
+    const d = b.discos[k], ok = pode.includes(d);
+    bt.setAttribute('aria-pressed', ok && tela.selecionado === d.id); bt.setAttribute('aria-disabled', !ok);
+    por(bt.querySelector('small'), !d.vivo ? 'Caiu' : d.gelo ? 'Gelo' : ok ? String(d.hp) : 'Jogou');
+    bt.querySelector('i').style.width = d.hp / d.hpMax * 100 + '%';
+  });
+  if (dicaTempo) return;
+  const d = b.discos.find(x => x.id === tela.selecionado);
+  por($('#dica'), !meu ? 'Toque num monstro para saber o que ele faz.' : b.jogadas === 0 && faseAtual === 0 ? 'Puxe o herói para trás, mire num monstro e solte.' : HEROIS[d.tipo].resumo);
+}
+function sair() {
+  tela.parar(); $('#batalha').hidden = true;
+  for (const s of ['#topo', '#telas', '#abas']) $(s).inert = false;
+  atualizar(); irPara('trilha'); irParaAtual();
+}
+function pausar() {
+  if (!tela.estado || tela.estado.fim || janela.open) return;
+  tela.pausar(true);
+  const seguir = () => tela.pausar(false);
+  abrir('Pausa', [botoes(botao('Continuar', dispensar), botao('Recomeçar a fase', () => { fechar(); jogar(faseAtual); }, 'fraco'),
+    botao('Sair para a trilha', () => { fechar(); sair(); }, 'fraco'))], seguir);
+}
+function terminar(b) {
+  const i = faseAtual, ganhou = b.fim === 'vitoria', bts = botoes(), corpo = el('div', { className: 'resultado' });
+  const ir = fn => () => { fechar(); fn(); };
+  som.tocar(ganhou ? 'vitoria' : 'derrota');
+  if (ganhou) {
+    const g = P.premiar(p, i, p.equipe.length - vivos(b, HEROI).length); salvar();
+    corpo.append(estrelas(g.est), el('p', {}, el('span', { className: 'moeda' }), ` +${g.ouro} de ouro`));
+    if (b.maiorCombo > 1) corpo.append(el('p', {}, `Maior combo: ${b.maiorCombo} golpes`));
+    if (g.est < 3) corpo.append(el('p', {}, 'Para três estrelas, vença sem perder nenhum herói.'));
+    if (g.liberou) {
+      const h = HEROIS[g.liberou];
+      corpo.append(el('div', { className: 'ganhou' }, retrato(g.liberou, 104), el('p', {}, el('b', {}, `${h.nome} entrou para o grupo!`)), el('p', {}, `${h.classe}. ${h.resumo}`)));
+    }
+    if (i + 1 < FASES.length) bts.append(botao('Próxima fase', ir(() => { sair(); abrirFase(i + 1); })));
+    else corpo.append(el('p', {}, el('b', {}, 'Você venceu a trilha inteira!')));
+    bts.append(botao('Jogar de novo', ir(() => jogar(i)), 'fraco'));
+  } else {
+    corpo.append(el('p', {}, 'Use ricochetes para fazer combo e jogue a curandeira nos feridos. Repetir fases vencidas também dá ouro para treinar.'));
+    bts.append(botao('Tentar de novo', ir(() => jogar(i))), botao('Treinar heróis', ir(() => { sair(); irPara('herois'); }), 'fraco'));
+  }
+  bts.append(botao('Voltar à trilha', ir(sair), 'fraco'));
+  abrir(ganhou ? 'Vitória!' : 'Sua equipe caiu', [corpo, bts], sair);
+}
+
+// ---------- geral ----------
+function irPara(aba) {
+  for (const b of $('#abas').children) {
+    const s = b.dataset.aba === aba;
+    $('#' + b.dataset.aba).hidden = !s;
+    s ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  }
+}
+function atualizar() { $('#ouro-n').textContent = p.ouro; desenharMapa(); desenharHerois(); }
+
+$('#abas').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  som.acordar(); som.tocar('clique'); irPara(b.dataset.aba);
+  if (b.dataset.aba === 'trilha') irParaAtual();
+};
+$('#pausar').onclick = pausar;
+for (const t in OBSTACULOS) {
+  const cv = el('canvas', { width: 138, height: 138, 'aria-hidden': 'true' }), c = cv.getContext('2d');
+  c.scale(3, 3); obstaculo(c, { tipo: t, x: 22, y: 21, r: 16 }, 0);
+  $('#lista-obstaculos').append(el('li', {}, cv, el('span', {}, el('b', {}, OBSTACULOS[t].nome + ': '), OBSTACULOS[t].resumo)));
+}
+for (const k of ['som', 'vibrar']) {
+  const op = $('#op-' + k); op.checked = p[k];
+  op.onchange = () => { p[k] = op.checked; som.ajustar(p.som, p.vibrar); som.acordar(); salvar(); };
+}
+$('#apagar').onclick = () => abrir('Apagar todo o progresso?', [el('p', {}, 'Fases, estrelas, ouro e heróis voltam ao começo. Não dá para desfazer.'),
+  botoes(botao('Apagar', () => { p = { ...P.novo(), som: p.som, vibrar: p.vibrar }; salvar(); fechar(); atualizar(); irPara('trilha'); irParaAtual(); }), botao('Cancelar', fechar, 'fraco'))]);
+document.addEventListener('keydown', e => {
+  if ($('#batalha').hidden || janela.open) return;
+  if (/^[1-4]$/.test(e.key)) tela.escolherHeroi(+e.key);
+  if (e.key === 'p') pausar();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pausar(); som.dormir(); } else som.acordar(); });
+addEventListener('pointerup', som.acordar);
+
+// Botão Voltar do Android (chamado pelo app): false = não havia nada para fechar, pode sair.
+window.voltar = () => {
+  if (janela.open) { dispensar(); return true; }
+  if (!$('#batalha').hidden) { pausar(); return true; }
+  if ($('#trilha').hidden) { irPara('trilha'); irParaAtual(); return true; }
+  return false;
+};
+som.ajustar(p.som, p.vibrar);
+document.fonts.load("20px 'Lilita One'");
+atualizar(); irParaAtual();
+window.jogo = { tela, jogar }; // usado pelos testes de tela
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.endsWith('.local')) navigator.serviceWorker.register('sw.js').catch(() => {});
