@@ -54,6 +54,8 @@ try {
   await clicar(`document.querySelector('#topo .engrenagem')`); await foto('config2'); await clicar(texto('Pronto'));
   await clicar(`document.querySelector('[data-aba=ajuda]')`); await n.js(`document.querySelector('#ajuda').scrollTop=0`); await foto('ajuda');
   for (const i of [3, 9, 14]) { await n.js(`jogo.jogar(${i})`); await espera(500); await foto('fase' + (i + 1)); }
+  // o campo não pode mudar de tamanho com o texto da dica (apagava a tela e travava)
+  assert.equal(await n.js(`(()=>{const c=document.querySelector('#campo'),d=document.querySelector('#dica'),antes=c.clientHeight,t=d.textContent;d.textContent='Ao tocar um inimigo, atira uma flecha nele e outra no mais próximo de todos.';const ok=c.clientHeight===antes&&d.scrollHeight<=d.clientHeight;d.textContent='';const ok2=c.clientHeight===antes;d.textContent=t;return ok&&ok2})()`), true);
   // uma jogada forte na última fase, para ver os efeitos
   await n.js(`jogo.tela.estado.energia=100;jogo.tela.armar()`);
   q = await n.js(`jogo.tela.naPagina(3)`); await n.puxar(q.x, q.y, q.x - 25, q.y - 125); await n.toque('touchEnd'); await espera(420); await foto('golpe'); 

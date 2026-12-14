@@ -199,7 +199,7 @@ const guardados = new Map();
 const guardar = (chave, w, pintar) => {
   let cv = guardados.get(chave);
   if (!cv) {
-    if (guardados.size > 220) guardados.clear();
+    if (guardados.size > 220) { const [velha, img] = guardados.entries().next().value; img.width = 0; guardados.delete(velha); } // solta só a mais antiga
     cv = document.createElement('canvas'); cv.width = cv.height = w; pintar(cv.getContext('2d'), cv); guardados.set(chave, cv);
   }
   return cv;
@@ -241,6 +241,7 @@ export function disco(tipo, px, apagado = false, camada = '') {
   });
 }
 // Sombra macia no chão.
+export function esquecer() { for (const img of guardados.values()) img.width = 0; guardados.clear(); }
 export const sombra = px => guardar('sombra ' + (px = Math.max(8, Math.round(px))), px, c => {
   const h = px / 2, g = c.createRadialGradient(h, h, h * .5, h, h, h); g.addColorStop(0, 'rgba(34,8,30,.62)'); g.addColorStop(.6, 'rgba(34,8,30,.34)'); g.addColorStop(1, 'rgba(34,8,30,0)');
   c.fillStyle = g; c.fillRect(0, 0, px, px);
@@ -320,8 +321,9 @@ export function cenario(c, regiao, pol, area, semente) {
 }
 
 // Obstáculo: pintado uma vez e guardado, porque aparece em todo quadro.
-export function obstaculo(c, o, regiao, pulo = 0) {
-  const e = c.getTransform().a, lado = o.r * 3.4, px = Math.ceil(lado * e);
+// e = escala da tela, fixa: no zoom do golpe final a escala do desenho muda a cada quadro.
+export function obstaculo(c, o, regiao, pulo = 0, e = c.getTransform().a) {
+  const lado = o.r * 3.4, px = Math.ceil(lado * e);
   const cv = guardar(`${o.tipo} ${o.r} ${regiao} ${px}`, px, x => { x.scale(e, e); x.translate(lado / 2, lado / 2); pintarObstaculo(x, o.tipo, o.r, regiao); });
   const s = lado * (1 + pulo * .5);
   c.drawImage(sombra(lado * e), o.x - lado * .42 + 5, o.y - lado * .42 + 9, lado * .84, lado * .84);

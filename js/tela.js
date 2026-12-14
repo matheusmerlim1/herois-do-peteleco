@@ -3,7 +3,7 @@ import { LARGURA, ALTURA, INIMIGOS, HEROIS } from './dados.js';
 import { criarBatalha, lancar, passo, disponiveis, preverCaminho, vivos, armar, HEROI } from './batalha.js';
 import { DT, rapidez } from './fisica.js';
 import { pensar } from './ia.js';
-import { disco, sombra, ARO, cenario, obstaculo } from './arte.js';
+import { disco, sombra, ARO, cenario, obstaculo, esquecer } from './arte.js';
 import { tocar, vibrar } from './som.js';
 
 const PUXAO = 115, MINIMO = .14; // arrasto para força total; abaixo do mínimo, cancela
@@ -12,7 +12,7 @@ const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
   const c = canvas.getContext('2d');
-  let b = null, regiao = 0, ia = {}, fundo = null, esc = 1, ox = 0, oy = 0, dpr = 1, rodando = false, pausado = false;
+  let b = null, regiao = 0, ia = {}, fundo = null, pintado = '', esc = 1, ox = 0, oy = 0, dpr = 1, rodando = false, laco = 0, pausado = false;
   let sel = 0, mira = null, puxo = null, cpu = null, sobra = 0, trava = 0, trauma = 0, fortes = true, final = null, agora = 0, fimEm = 0, semente = 1, guia = false;
   let fx = [], fila = [], vista = new Map(), rastro = [], pulos = new Map();
 
@@ -23,22 +23,28 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     const q = canvas.getBoundingClientRect();
     if (!q.width || !b) return;
     dpr = Math.min(3, devicePixelRatio || 1);
-    canvas.width = Math.round(q.width * dpr); canvas.height = Math.round(q.height * dpr);
+    const w = Math.round(q.width * dpr), h = Math.round(q.height * dpr), feito = `${w} ${h} ${regiao} ${semente}`;
+    if (feito === pintado) return;
+    pintado = feito;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } // mudar o tamanho apaga o campo
     esc = Math.min(q.width / LARGURA, q.height / ALTURA);
     ox = (q.width - LARGURA * esc) / 2; oy = (q.height - ALTURA * esc) / 2;
-    fundo = document.createElement('canvas'); fundo.width = canvas.width; fundo.height = canvas.height;
+    fundo ??= document.createElement('canvas'); fundo.width = w; fundo.height = h; // sempre a mesma imagem: cada uma ocupa uns 7 MB
     const f = fundo.getContext('2d');
     f.setTransform(esc * dpr, 0, 0, esc * dpr, ox * dpr, oy * dpr);
     cenario(f, regiao, b.arena, { x: -ox / esc, y: -oy / esc, w: q.width / esc, h: q.height / esc }, semente);
+    desenhar(0); // já repinta, senão a tela mostra um quadro vazio
   }
   new ResizeObserver(medir).observe(canvas);
+  // sem memória de vídeo, o celular apaga as imagens: refaz todas quando ela volta
+  canvas.addEventListener('contextrestored', () => { esquecer(); fundo = null; pintado = ''; medir(); });
 
   function comecar(fase, indice, equipe, niveis, op) {
     b = criarBatalha(fase, equipe, niveis); regiao = fase.regiao; ia = op.ia; semente = indice + 1; guia = op.guia;
     fx = []; fila = []; rastro = []; vista = new Map(); pulos = new Map(); cpu = null; mira = puxo = null;
     fimEm = trava = trauma = sobra = 0; final = null; pausado = false; sel = disponiveis(b)[0].id;
     medir(); aoMudar();
-    if (!rodando) { rodando = true; let antes = performance.now(); requestAnimationFrame(function q(t) { if (!rodando) return; quadro(Math.min(.05, (t - antes) / 1000)); antes = t; requestAnimationFrame(q); }); }
+    if (!rodando) { rodando = true; let antes = performance.now(); const volta = ++laco; requestAnimationFrame(function q(t) { if (!rodando || volta !== laco) return; requestAnimationFrame(q); const dt = Math.min(.05, (t - antes) / 1000); antes = t; quadro(dt); }); } // agenda antes de desenhar: um erro não congela o jogo
   }
 
   // ---------- controle ----------
@@ -253,7 +259,7 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
       c.translate(final.x, final.y); c.scale(z, z); c.translate(-final.x, -final.y);
       c.drawImage(fundo, -ox / esc, -oy / esc, canvas.width / e, canvas.height / e);
     }
-    for (const o of b.obs) if (o.vivo) obstaculo(c, o, regiao, pulos.get(`${o.x},${o.y}`) || 0);
+    for (const o of b.obs) if (o.vivo) obstaculo(c, o, regiao, pulos.get(`${o.x},${o.y}`) || 0, e);
     const l = doDisco(b.lancado);
     if (l && rastro.length > 2) {
       c.lineCap = 'round';

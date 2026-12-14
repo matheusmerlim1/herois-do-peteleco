@@ -38,6 +38,11 @@ public class Principal extends Activity {
                     return new WebResourceResponse("text/plain", "utf-8", 404, "Nao encontrado", null, new ByteArrayInputStream(new byte[0]));
                 }
             }
+            /** O Android matou a tela do jogo por falta de memoria: abre de novo em vez de fechar o app. */
+            @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                recreate();
+                return true;
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 return !r.getUrl().toString().startsWith(SITE);
             }

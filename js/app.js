@@ -21,6 +21,20 @@ function retrato(tipo, px) {
   cv.getContext('2d').drawImage(disco(tipo, cv.width), 0, 0);
   return cv;
 }
+// Medalha da trilha com a sombra (ou o cinza de trancada) já pintada: filtro de CSS é refeito a cada quadro e pesa no celular.
+const FOLGA = .25;
+function medalha(tipo, lado, aberta) {
+  const px = Math.round(lado * Math.min(3, devicePixelRatio || 1)), m = Math.round(px * FOLGA), k = px / lado, img = disco(tipo, px);
+  const cv = el('canvas', { 'aria-hidden': 'true' }), c = cv.getContext('2d');
+  cv.width = cv.height = px + 2 * m;
+  cv.style.cssText = `width:${cv.width / k}px;height:${cv.width / k}px;margin:${-m / k}px`;
+  if (aberta) {
+    c.shadowColor = 'rgba(20,4,28,.55)'; c.shadowOffsetX = 4 * k; c.shadowOffsetY = 13 * k; c.shadowBlur = 10 * k; c.drawImage(img, m, m);
+    c.shadowColor = '#24161c'; c.shadowOffsetX = 0; c.shadowOffsetY = 5 * k; c.shadowBlur = 0;
+  } else c.filter = 'grayscale(1) brightness(.45)';
+  c.drawImage(img, m, m);
+  return cv;
+}
 const ESTRELA = 'M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z';
 function estrelas(n) {
   const s = el('span', { className: 'estrelas', role: 'img', 'aria-label': `${n} de 3 estrelas` });
@@ -51,8 +65,10 @@ janela.addEventListener('click', e => {
 });
 
 // ---------- trilha ----------
+const soltarImagens = e => { for (const cv of e.querySelectorAll('canvas')) cv.width = 0; }; // devolve a memória na hora
 function desenharMapa() {
   const n = FASES.length, alt = pontoMapa(0, n).y + 130, { fundo, enfeites } = mapaSVG(n, alt), mapa = $('#mapa');
+  soltarImagens(mapa);
   mapa.style.height = alt + 'px';
   mapa.innerHTML = `<svg class="terreno" aria-hidden="true" viewBox="0 0 100 ${alt}" preserveAspectRatio="none">${fundo}</svg>${enfeites}`;
   REGIOES.forEach((r, g) => {
@@ -62,7 +78,7 @@ function desenharMapa() {
   FASES.forEach((f, i) => {
     const aberta = i <= p.fase, q = pontoMapa(i, n), chefe = f.ini.find(x => INIMIGOS[x[0]].chefe);
     const b = el('button', { type: 'button', className: `no${aberta ? '' : ' trancada'}${i === p.fase ? ' atual' : ''}${chefe ? ' chefe' : ''}` },
-      el('span', { className: 'medalha' }, retrato(f.ini[0][0], chefe ? 92 : 74), el('span', { className: 'num' }, i + 1)),
+      el('span', { className: 'medalha' }, medalha(f.ini[0][0], chefe ? 92 : 74, aberta), el('span', { className: 'num' }, i + 1)),
       el('b', {}, aberta ? f.nome : 'Trancada'));
     b.style.left = q.x + '%'; b.style.top = q.y + 'px';
     if (aberta && p.estrelas[i]) b.append(estrelas(p.estrelas[i]));
@@ -88,6 +104,7 @@ function abrirFase(i) {
 
 // ---------- heróis ----------
 function desenharHerois() {
+  soltarImagens($('#herois'));
   $('#equipe').replaceChildren(...p.equipe.map(h => el('div', {}, retrato(h, 84), HEROIS[h].nome)));
   const ordem = Object.keys(HEROIS).sort((a, b) => !!p.niveis[b] - !!p.niveis[a]);
   $('#lista-herois').replaceChildren(...ordem.map(h => {
@@ -130,6 +147,7 @@ function jogar(i) {
   for (const s of ['#topo', '#telas', '#abas']) $(s).inert = true;
   $('#b-nome').textContent = `${i + 1}. ${FASES[i].nome}`;
   clearTimeout(dicaTempo); dicaTempo = 0;
+  soltarImagens($('#cartas'));
   $('#cartas').replaceChildren(...p.equipe.map((h, k) => el('button', { type: 'button',
     onclick: () => { if (!tela.escolherHeroi(k + 1) && tela.minhaVez()) dizer(`${HEROIS[h].nome} não pode jogar agora.`); } },
     retrato(h, 34), el('b', {}, HEROIS[h].nome), el('small'), el('span', { className: 'barra' }, el('i')))));
