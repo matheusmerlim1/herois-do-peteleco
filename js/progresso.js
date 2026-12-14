@@ -1,7 +1,7 @@
 // Progresso salvo no aparelho: fases, estrelas, ouro, heróis e equipe.
 import { HEROIS, FASES } from './dados.js';
 const CHAVE = 'peteleco-v1';
-export const NIVEL_MAX = 8;
+export const NIVEL_MAX = 12;
 export const custo = nivel => 60 + 50 * (nivel - 1);
 const INICIAIS = ['guerreiro', 'curandeira', 'arqueira', 'guardia'];
 
@@ -24,7 +24,7 @@ export function validar(p) {
 export function carregar() { try { return validar(JSON.parse(localStorage.getItem(CHAVE))); } catch { return novo(); } }
 export function salvar(p) { try { localStorage.setItem(CHAVE, JSON.stringify(p)); } catch { /* sem espaço: segue sem salvar */ } }
 
-export const iaDaFase = i => ({ amostras: 10 + i * 2, erro: Math.max(.04, .2 - i * .012) });
+export const iaDaFase = i => ({ amostras: Math.min(40, 10 + i * 2), erro: Math.max(.04, .2 - i * .012) });
 export const estrelasDe = perdidos => Math.max(1, 3 - perdidos);
 
 // Aplica a vitória e devolve o que foi ganho.

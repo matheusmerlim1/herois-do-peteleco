@@ -187,11 +187,51 @@ const RETRATOS = {
     olhos(c, { y: -10, d: 27, r: 13, iris: '#24161c', bravo: 1.5, branco: '#ffe14d' }); traco(c, T, 5, 'M-24 54Q0 64 24 54'); p(c, '#fff', 'M-20 54L-15 67L-9 58ZM20 54L15 67L9 58Z', 3);
     p(c, '#ffb12e', 'M-10-52L0-76L10-52L4-34L-4-34Z', 4);
   },
+  lobo(c) {
+    p(c, '#c4d6e6', 'M-58 100C-74 50-66 10-44-14L44-14C66 10 74 50 58 100Z');
+    p(c, '#6f8ba6', 'M-44-18L-54-84L-14-52C-5-55 5-55 14-52L54-84L44-18C62 6 48 34 24 44L0 74L-24 44C-48 34-62 6-44-18Z');
+    p(c, '#e9a9a4', 'M-42-40L-46-66L-27-50ZM42-40L46-66L27-50Z', 3);
+    p(c, '#eef6fb', 'M-50 14C-30 8-16 14-8-2L0-34L8-2C16 14 30 8 50 14C42 34 30 40 22 44L0 72L-22 44C-30 40-42 34-50 14Z', 3);
+    olhos(c, { y: -6, d: 22, r: 9, iris: '#1d7fc4', bravo: 1.5, branco: '#fff6c9' });
+    p(c, T, 'M-12 26Q0 20 12 26Q8 38 0 40Q-8 38-12 26Z', 0); traco(c, T, 4.5, 'M0 40V48M-16 50Q-6 58 0 48Q6 58 16 50'); p(c, '#fff', 'M-13 52L-9 63L-4 54ZM13 52L9 63L4 54Z', 2);
+  },
+  boneco(c) {
+    p(c, '#eaf5fb', 'M-74 100C-76 60-44 44 0 44C44 44 76 60 74 100Z'); bola(c, '#f7fcff', 0, 4, 52, 50, 5);
+    p(c, '#c93a34', 'M-50 40C-24 58 24 58 50 40L54 56C26 74-26 74-54 56Z'); p(c, '#c93a34', 'M22 60L42 56L50 92L30 96Z', 4);
+    bola(c, T, -20, -6, 8, 9); bola(c, T, 20, -6, 8, 9); bola(c, '#7fe0ff', -18, -8, 3.4); bola(c, '#7fe0ff', 22, -8, 3.4); traco(c, T, 6, 'M-34-24L-10-16M34-24L10-16');
+    p(c, '#f08a2c', 'M-6 4L34 14L-4 18Z', 4); for (const [x, y] of [[-24, 24], [-13, 31], [0, 33], [13, 31], [24, 24]]) bola(c, T, x, y, 3.6);
+    p(c, '#34425a', 'M-56-34C-30-46 30-46 56-34L54-26C28-36-28-36-54-26Z', 4); p(c, '#34425a', 'M-34-40L-30-90L30-90L34-40C14-46-14-46-34-40Z'); p(c, '#5fc4ea', 'M-33-52C-12-58 12-58 33-52L34-41C12-47-12-47-34-41Z', 3);
+  },
+  cavaleiro(c) {
+    p(c, '#a3232f', 'M-8-58C-30-70-40-92-18-98C10-104 44-92 52-66C34-74 22-66 10-56Z'); ombros(c, '#4b5468');
+    p(c, '#7f8aa0', 'M-50 4C-54-44-30-64 0-64C30-64 54-44 50 4L40 52L0 76L-40 52Z');
+    p(c, '#b9c3d4', 'M-6-64L6-64L9-14L0-4L-9-14Z', 4); p(c, '#1a1420', 'M-44-10L-6-2L-8 14L-40 8ZM44-10L6-2L8 14L40 8Z', 4);
+    bola(c, '#ff4b3a', -23, 4, 6, 4.5); bola(c, '#ff4b3a', 23, 4, 6, 4.5); traco(c, T, 4.5, 'M0 18V64M-14 28V56M14 28V56M-28 30V48M28 30V48'); traco(c, '#dfe6f0', 3.5, 'M-42-18C-38-40-26-52-14-56');
+  },
+  besteiro(c) {
+    p(c, '#3f5a3a', 'M-66 94C-76-24-46-66 0-92C46-66 76-24 66 94Z'); p(c, '#e2d8bd', 'M-42-14C-42-60 42-60 42-14C42 8 34 14 28 22L26 46C14 56-14 56-26 46L-28 22C-34 14-42 8-42-14Z');
+    bola(c, T, -16, -6, 12, 13); bola(c, T, 16, -6, 12, 13); bola(c, '#8dff6a', -15, -5, 4.6); bola(c, '#8dff6a', 17, -5, 4.6); p(c, T, 'M0 8L-5 18L5 18Z', 0); traco(c, T, 4, 'M-20 32H20M-10 26V44M0 26V46M10 26V44');
+    p(c, '#4f7248', 'M-52 10C-56-44-24-62 0-74C24-62 56-44 52 10C44-22 26-38 0-40C-26-38-44-22-52 10Z');
+    traco(c, T, 12, 'M-62 58Q0 92 62 58'); traco(c, '#a8672f', 6, 'M-62 58Q0 92 62 58'); traco(c, '#f4ead0', 3, 'M-60 57L0 48L60 57'); p(c, '#d5dbe4', 'M-5 78L-5 50L-11 50L0 32L11 50L5 50L5 78Z', 3.5);
+  },
+  yeti(c) {
+    p(c, '#dfeffa', 'M-78 100L-84 66L-70 62L-82 34L-66 28L-74-4L-56-10L-56-42L-36-44L-24-72L-8-60L4-80L18-60L34-68L40-44L58-40L56-10L74-4L66 28L82 34L70 62L84 66L78 100Z');
+    p(c, '#f3dfae', 'M-46-40C-70-46-82-66-76-88C-64-70-50-64-34-60ZM46-40C70-46 82-66 76-88C64-70 50-64 34-60Z');
+    p(c, '#6fa3cf', 'M-42-8C-42-42 42-42 42-8C52 22 36 54 0 56C-36 54-52 22-42-8Z'); olhos(c, { y: -6, d: 19, r: 11, iris: '#123f78', bravo: 1.6, branco: '#fff3a8' });
+    bola(c, '#27496f', -7, 15, 4, 5); bola(c, '#27496f', 7, 15, 4, 5); p(c, '#1b2440', 'M-28 28Q0 20 28 28Q22 50 0 50Q-22 50-28 28Z', 4); p(c, '#fff', 'M-21 28L-16 41L-10 27ZM21 28L16 41L10 27ZM-13 49L-9 38L-4 50ZM13 49L9 38L4 50Z', 2.5);
+  },
+  reisombrio(c) {
+    p(c, '#3a1d5c', 'M-84 100C-92 30-62-30-40-46L40-46C62-30 92 30 84 100Z'); p(c, '#8d2bb8', 'M-60 100C-56 70-34 56 0 56C34 56 56 70 60 100Z');
+    p(c, '#3c4258', 'M-50 0C-54-42-30-60 0-60C30-60 54-42 50 0L44 40L22 70L0 58L-22 70L-44 40Z'); p(c, '#0f0a16', 'M-38-12C-20-20-8-10 0 4C8-10 20-20 38-12C40 14 22 26 8 22L6 52L0 56L-6 52L-8 22C-22 26-40 14-38-12Z', 4);
+    for (const l of [-1, 1]) { bola(c, 'rgba(214,92,255,.45)', l * 20, 2, 13, 10); bola(c, '#e58bff', l * 20, 2, 7, 5.5); bola(c, '#fff', l * 20, 1, 3, 2.4); }
+    p(c, '#e0a92e', 'M-48-30L-66-84L-34-60L-24-94L0-64L24-94L34-60L66-84L48-30C18-46-18-46-48-30Z'); bola(c, '#b02be0', 0, -50, 9, 11, 3.5); bola(c, '#b02be0', -30, -46, 5, 6, 2.5); bola(c, '#b02be0', 30, -46, 5, 6, 2.5);
+  },
 };
 
 // fundo do retrato de cada monstro
 const FUNDO = { gosma: '#23452a', goblin: '#5a3c22', orc: '#6b2d22', morcego: '#d5a13f', aranha: '#b7b24a', esqueleto: '#3b3f63',
-  xama: '#31554d', golem: '#593222', diabrete: '#3a2140', reigosma: '#35255c', rainha: '#22243f', dragao: '#2b1c33' };
+  xama: '#31554d', golem: '#593222', diabrete: '#3a2140', reigosma: '#35255c', rainha: '#22243f', dragao: '#2b1c33',
+  lobo: '#27496e', boneco: '#3f7fae', cavaleiro: '#4a2433', besteiro: '#5a4630', yeti: '#1f3f66', reisombrio: '#4b1f4f' };
 
 export const ARO = { r: 89, w: 11 };
 const METAL = { heroi: ['#d9ff9a', '#5fdc42', '#1f7a34'], monstro: ['#ffb19a', '#ea3038', '#7a0f2c'] };
@@ -252,6 +292,8 @@ const CORES = [
   { fora: '#4f8f3c', fora2: '#3f7a31', tufo: '#76b14b', chao: '#e6cf94', chao2: '#d8bd7c', pedra: '#9aa3a0', pedra2: '#c9d0ca', sombra: '#5b6563' },
   { fora: '#39365a', fora2: '#2d2a4a', tufo: '#5b5787', chao: '#a9a6bd', chao2: '#9894b0', pedra: '#625d86', pedra2: '#8f8ab5', sombra: '#2a2745' },
   { fora: '#4a231f', fora2: '#38181a', tufo: '#e0632a', chao: '#c99672', chao2: '#b8815d', pedra: '#54474d', pedra2: '#857479', sombra: '#271a1e' },
+  { fora: '#6f9dc0', fora2: '#557fa6', tufo: '#d9eef9', chao: '#cfe3ee', chao2: '#aecbdd', pedra: '#7fa6c2', pedra2: '#dff1fb', sombra: '#456884' },
+  { fora: '#33244a', fora2: '#241838', tufo: '#6b4a93', chao: '#9a90a8', chao2: '#857a96', pedra: '#564a68', pedra2: '#8b7ba3', sombra: '#231a30' },
 ];
 const sorteio = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 const contorno = pol => { const q = new Path2D(); for (let i = 0; i < pol.length; i += 2) q.lineTo(pol[i], pol[i + 1]); q.closePath(); return q; };
@@ -270,6 +312,8 @@ export function cenario(c, regiao, pol, area, semente) {
     if (r() < .28) traco(c, k.tufo, 2.2, `M${x - 5} ${yy}l-4-8M${x} ${yy}l0-11M${x + 5} ${yy}l4-8`);
     if (regiao === 0 && r() < .1) { for (let i = 0; i < 5; i++) bola(c, '#fff3d6', x + Math.cos(i * 1.257) * 3.4, yy + Math.sin(i * 1.257) * 3.4, 2.3); bola(c, '#f1b52c', x, yy, 2); }
     if (regiao === 2 && r() < .12) bola(c, '#ff8a34', x, yy, 1.8);
+    if (regiao === 3 && r() < .5) bola(c, '#f4fbff', x - 3, yy - t * .5, t * .6, t * .34);
+    if (regiao === 4 && r() < .08) { bola(c, 'rgba(190,90,255,.3)', x, yy, 5); bola(c, '#d79bff', x, yy, 2); }
   }
   // muro projeta sombra para fora
   c.save(); c.translate(7, 12); c.lineJoin = 'round'; c.strokeStyle = 'rgba(14,4,24,.22)'; for (const w of [52, 42, 34]) { c.lineWidth = w; c.stroke(q); } c.restore();
@@ -278,13 +322,22 @@ export function cenario(c, regiao, pol, area, semente) {
   c.fillStyle = k.chao; c.fillRect(0, 0, 400, 620);
   for (let i = 0; i < 70; i++) { const x = r() * 400, y = r() * 620; c.globalAlpha = .25 + r() * .4; bola(c, r() < .55 ? k.chao2 : mistura(k.chao, '#ffffff', .3), x, y, 12 + r() * 46, 3 + r() * 9); }
   c.globalAlpha = 1;
-  if (regiao === 1) for (let y = 0; y < 620; y += 52) for (let x = (y / 52 & 1) * -34; x < 400; x += 68) { // lajes
+  if (regiao === 4) { // tapete vermelho com barra dourada
+    c.fillStyle = '#7d2036'; c.fillRect(146, 0, 108, 620); c.fillStyle = '#95304a'; c.fillRect(160, 0, 80, 620);
+    for (const x of [151, 249]) traco(c, '#d9a43a', 3.4, `M${x} 0V620`);
+    for (let y = 20; y < 620; y += 62) traco(c, 'rgba(230,180,80,.4)', 2.6, `M200 ${y}l16 22l-16 22l-16-22Z`);
+  }
+  if (regiao === 1 || regiao === 4) for (let y = 0; y < 620; y += 52) for (let x = (y / 52 & 1) * -34; x < 400; x += 68) { // lajes
     c.fillStyle = r() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(40,24,80,.09)'; c.fillRect(x + 1, y + 1, 66, 50);
     traco(c, 'rgba(52,38,92,.34)', 2.2, `M${x} ${y + 52}h68v-52`); traco(c, 'rgba(255,255,255,.2)', 1.4, `M${x + 2} ${y + 48}v-45h62`);
   }
   for (let i = 0; i < 34; i++) { const x = r() * 400, y = r() * 620, t = 1.6 + r() * 3.4; bola(c, 'rgba(40,14,34,.3)', x + 1.5, y + 2, t, t * .8); bola(c, mistura(k.pedra, k.chao, .4), x, y, t, t * .8); bola(c, 'rgba(255,255,255,.35)', x - t * .3, y - t * .3, t * .4); }
   if (regiao === 0) for (let i = 0; i < 16; i++) { const x = r() * 400, y = r() * 620; traco(c, '#8fa24a', 2.2, `M${x - 4} ${y}l-3-6M${x} ${y}l0-8M${x + 4} ${y}l3-6`); }
   if (regiao === 2) for (let i = 0; i < 6; i++) { const x = 40 + r() * 300, y = 60 + r() * 480, d = `M${x} ${y}l${16 + r() * 8} 9l8 ${16 + r() * 10}l24 5l7 13`; traco(c, 'rgba(255,120,30,.16)', 22, d); traco(c, 'rgba(255,120,30,.22)', 13, d); traco(c, '#5e2018', 7, d); traco(c, '#ff7a1e', 3.6, d); traco(c, '#ffe08a', 1.4, d); }
+  if (regiao === 3) for (let i = 0; i < 9; i++) { // rachaduras e riscos no gelo
+    const x = 30 + r() * 330, y = 40 + r() * 530, d = `M${x} ${y}l${14 + r() * 16} ${8 + r() * 8}l${6 + r() * 10} ${16 + r() * 12}M${x + 18} ${y + 10}l${14 + r() * 8}-9`;
+    if (i < 5) { traco(c, 'rgba(70,120,160,.5)', 3.2, d); traco(c, 'rgba(255,255,255,.75)', 1.3, d); } else traco(c, 'rgba(255,255,255,.6)', 2.4, `M${x} ${y}l${24 + r() * 30}-${12 + r() * 14}`);
+  }
   // poça de luz no meio, penumbra nos cantos e sombra do muro de cima e da esquerda
   let g = c.createRadialGradient(170, 250, 40, 200, 310, 380); g.addColorStop(0, 'rgba(255,248,208,.36)'); g.addColorStop(.45, 'rgba(255,248,208,0)'); g.addColorStop(1, 'rgba(48,12,62,.5)');
   c.fillStyle = g; c.fillRect(0, 0, 400, 620);
@@ -304,6 +357,7 @@ export function cenario(c, regiao, pol, area, semente) {
     if (r() < .3) traco(c, 'rgba(30,10,40,.45)', 1.5, `M${-w * .2} ${-h * .3}l${w * .15} ${h * .3}l${-w * .05} ${h * .2}`);
     c.restore();
     if (regiao === 0 && r() < .16) { bola(c, '#4f8f3c', x, y, 6, 4.5); bola(c, '#86c255', x - 1.5, y - 1.5, 3.4, 2.4); }
+    if (regiao === 3 && r() < .5) bola(c, '#f6fcff', x, y - 4, 8, 3.6); // neve em cima do muro
   };
   for (let i = 0; i < n; i += 2) {
     const ax = pol[i], ay = pol[i + 1], j = (i + 2) % n, dx = pol[j] - ax, dy = pol[j + 1] - ay, L = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
@@ -339,10 +393,16 @@ function pintarObstaculo(c, tipo, r, regiao) {
     else if (regiao === 1) { // caveira entalhada
       bola(c, k.sombra, 0, -r * .06, r * .4, r * .36); p(c, k.sombra, `M${-r * .2} ${r * .2}h${r * .4}v${r * .22}h${-r * .4}Z`, 0);
       bola(c, k.pedra2, -r * .16, -r * .04, r * .11, r * .13); bola(c, k.pedra2, r * .16, -r * .04, r * .11, r * .13);
+    } else if (regiao === 3) { bola(c, '#f6fcff', 0, -r * .06, r * .62, r * .56, 1.3); bola(c, '#cfe6f3', r * .12, r * .12, r * .34, r * .26);
+    } else if (regiao === 4) { p(c, '#8d2bb8', `M0 ${-r * .5}L${r * .4} 0L0 ${r * .46}L${-r * .4} 0Z`, 1.4); p(c, '#dd9bff', `M0 ${-r * .4}L${-r * .28} 0L0 ${r * .04}Z`, 0);
     } else { const d = `M${-r * .45} ${-r * .25}l${r * .35} ${r * .2}l${r * .08} ${r * .4}l${r * .4} ${r * .1}`; traco(c, 'rgba(255,120,30,.35)', 9, d); traco(c, '#ff7a1e', 4, d); traco(c, '#ffe08a', 1.6, d); }
   } else if (tipo === 'mola') {
     bola(c, '#7a1420', 0, 4, r, r, 2.4); bola(c, '#e8432f', 0, 0, r, r, 2.4); bola(c, '#fff1d6', 0, -1, r * .72, r * .72, 1.2); bola(c, '#e8432f', 0, -2, r * .46, r * .46, 1.2);
     bola(c, 'rgba(255,255,255,.75)', -r * .16, -r * .2, r * .13, r * .09);
+  } else if (tipo === 'cristal') {
+    p(c, '#4f9fd0', `M${-r * .95} ${r * .25}L${-r * .6} ${-r * .55}L${-r * .1} ${r * .1}L${-r * .2} ${r * .9}Z`, 2); p(c, '#4f9fd0', `M${r * .95} ${r * .2}L${r * .65} ${-r * .6}L${r * .1} ${r * .1}L${r * .25} ${r * .9}Z`, 2);
+    p(c, '#8fd8f7', `M0 ${-r * 1.02}L${r * .44} ${-r * .4}L${r * .34} ${r * .82}L0 ${r}L${-r * .34} ${r * .82}L${-r * .44} ${-r * .4}Z`, 2.2);
+    p(c, '#e6faff', `M0 ${-r * .9}L${-r * .36} ${-r * .38}L${-r * .28} ${r * .7}L${-r * .06} ${-r * .28}Z`, 0); traco(c, 'rgba(38,96,140,.55)', 1.4, `M0 ${-r * .95}L${r * .04} ${-r * .28}L${r * .02} ${r * .92}M${r * .04} ${-r * .28}L${r * .4} ${-r * .38}`);
   } else if (tipo === 'espinho') {
     const estrela = (q, giro) => { let d = ''; for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10 + giro, v = i % 2 ? r * .66 : q; d += `${i ? 'L' : 'M'}${(Math.cos(a) * v).toFixed(1)} ${(Math.sin(a) * v).toFixed(1)}`; } return d + 'Z'; };
     p(c, '#8b93a6', estrela(r * 1.3, .16), 1.8); p(c, '#e4e8f0', estrela(r * 1.14, 0), 1.8);
@@ -357,16 +417,17 @@ function pintarObstaculo(c, tipo, r, regiao) {
 
 // ---------- mapa da trilha (SVG) ----------
 export const PASSO_MAPA = 142;
-export const pontoMapa = (i, total) => ({ x: [50, 72, 60, 30, 26][i % 5], y: 110 + (total - 1 - i) * PASSO_MAPA + (2 - Math.floor(i / 5)) * 70 });
+export const pontoMapa = (i, total) => ({ x: [50, 72, 60, 30, 26][i % 5], y: 110 + (total - 1 - i) * PASSO_MAPA + (Math.ceil(total / 5) - 1 - Math.floor(i / 5)) * 70 });
 export function mapaSVG(total, altura) {
-  const r = sorteio(99), faixa = 5 * PASSO_MAPA + 70;
+  const r = sorteio(99), faixa = 5 * PASSO_MAPA + 70, quantas = Math.ceil(total / 5);
+  const regiaoEm = y => Math.max(0, Math.min(quantas - 1, Math.floor((altura - y) / faixa)));
   let s = '';
-  for (let g = 0; g < 3; g++) {
-    const base = g === 0 ? altura : altura - faixa * g, topo = g === 2 ? 0 : altura - faixa * (g + 1), k = CORES[g];
+  for (let g = 0; g < quantas; g++) {
+    const base = g === 0 ? altura : altura - faixa * g, topo = g === quantas - 1 ? -30 : altura - faixa * (g + 1), k = CORES[g];
     s += `<path d="M-5 ${base + 20}V${topo}Q12 ${topo - 26} 25 ${topo}T50 ${topo}T75 ${topo}T105 ${topo}V${base + 20}Z" fill="${k.fora}" stroke="${T}" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
   }
   // manchas de mato claro e escuro
-  for (let i = 0; i < altura / 9; i++) { const y = r() * altura, g = y > altura - faixa ? 0 : y > altura - faixa * 2 ? 1 : 2, w = 4 + r() * 9; s += `<ellipse cx="${(r() * 100).toFixed(1)}" cy="${y.toFixed(0)}" rx="${w.toFixed(1)}" ry="${(w * 1.5).toFixed(1)}" fill="${r() < .6 ? CORES[g].fora2 : CORES[g].tufo}" opacity="${(.15 + r() * .28).toFixed(2)}"/>`; }
+  for (let i = 0; i < altura / 9; i++) { const y = r() * altura, g = regiaoEm(y), w = 4 + r() * 9; s += `<ellipse cx="${(r() * 100).toFixed(1)}" cy="${y.toFixed(0)}" rx="${w.toFixed(1)}" ry="${(w * 1.5).toFixed(1)}" fill="${r() < .6 ? CORES[g].fora2 : CORES[g].tufo}" opacity="${(.15 + r() * .28).toFixed(2)}"/>`; }
   const pts = Array.from({ length: total }, (_, i) => pontoMapa(i, total));
   let d = `M50 ${altura + 10}`; let a = { x: 50, y: altura + 10 };
   for (const q of pts) { const m = (a.y + q.y) / 2; d += `C${a.x} ${m} ${q.x} ${m} ${q.x} ${q.y}`; a = q; }
@@ -375,7 +436,7 @@ export function mapaSVG(total, altura) {
   // enfeites ficam em outro SVG, sem esticar
   const enfeites = [];
   for (let y = altura - 30; y > 20; y -= 46) {
-    const reg = y > altura - faixa ? 0 : y > altura - faixa * 2 ? 1 : 2;
+    const reg = regiaoEm(y);
     for (const lado of [0, 1]) {
       const x = lado ? 82 + r() * 14 : 3 + r() * 14;
       if (pts.some(q => Math.abs(q.y - y) < 64 && Math.abs(q.x - x) < 24)) continue;
@@ -393,4 +454,8 @@ const ENFEITE = [
    `${chao}<path d="M-4 4L-3-20L-20-38M-3-20L4-34L2-54M0-26L18-40" fill="none" stroke="${T}" stroke-width="10" stroke-linecap="round"/><path d="M-4 4L-3-20L-20-38M-3-20L4-34L2-54M0-26L18-40" fill="none" stroke="#6d6590" stroke-width="5" stroke-linecap="round"/><path d="M-6 2L-5-20L-20-37M2-35L1-53" fill="none" stroke="#b5aedb" stroke-width="1.8" stroke-linecap="round"/>`],
   [`${chao}<path d="M-28 4L-10-40L-3-34L6-46L28 4Z" fill="#75606a" ${L}/><path d="M6-44L27 3H6L2-14Z" fill="#3d2b38"/><path d="M-24 2L-10-36L-9-14Z" fill="#a89099"/><path d="M-10-40L-3-34L6-46L11-34C6-24 4-30 0-18C-4-28-8-24-14-30Z" fill="#ff7a1e" ${L}/><path d="M-7-36L-3-31L5-41L7-34C3-28 1-32-1-25C-4-31-7-29-9-32Z" fill="#ffe08a"/>`,
    `${chao}<path d="M-20 4L-14-18L0-28L16-16L22 4Z" fill="#54474d" ${L}/><path d="M0-27L15-15L21 3H5Z" fill="#2d2129"/><path d="M-17 1L-12-16L-2-23L-8-4Z" fill="#85747c"/><path d="M-6-18L0-8L-4 2" fill="none" stroke="#ff7a1e" stroke-width="5" stroke-linecap="round"/><path d="M-6-18L0-8L-4 2" fill="none" stroke="#ffe08a" stroke-width="1.8" stroke-linecap="round"/>`],
+  [`${chao}<path d="M-5 4V-12H5V4Z" fill="#6b4a3a" ${L}/><path d="M0-60L13-40H7L19-22H11L24-6H-24L-11-22H-19L-7-40H-13Z" fill="#3f7f86" ${L}/><path d="M0-58L12-41H6L18-23H10L22-7H4C10-24 6-42 0-58Z" fill="#245560"/><path d="M0-60L9-46Q4-42 0-46Q-5-41-9-46ZM-7-40L-15-28Q-9-24-5-29Q0-24 5-29Q10-24 15-28L7-40ZM-11-22L-21-9Q-14-5-9-10Q-3-5 3-10Q9-5 20-9L11-22Z" fill="#f4fbff"/>`,
+   `${chao}<path d="M-22 4L-18-18L-9-4L-4-44L8-6L16-26L22 4Z" fill="#7cc6ea" ${L}/><path d="M-4-42L7-5L5 3H-3Z" fill="#3f86b8"/><path d="M-5-34L-8-2L-12 2L-9-4ZM-18-13L-19 1L-15-2ZM15-21L11 2L9-4Z" fill="#e9fbff"/><path d="M-26 5Q-18-5-8 1Q2-6 12 1Q20-4 26 5Z" fill="#f4fbff"/>`],
+  [`${chao}<path d="M-15 4V-36H15V4Z" fill="#6d5f86" ${L}/><path d="M14 3V-35H4V3Z" fill="#43355c"/><path d="M-19-34L0-60L19-34Z" fill="#8d2b4a" ${L}/><path d="M1-57L17-35H6Z" fill="#5d1833"/><path d="M-5-10V-20Q0-27 5-20V-10Z" fill="#ffd35c" ${L}/><path d="M-13 1V-32H-10V1Z" fill="#a597c2"/>`,
+   `${chao}<path d="M-3 4V-34H3V4Z" fill="#5a3a2a" ${L}/><path d="M-10-34H10L6-24H-6Z" fill="#8b7ba3" ${L}/><path d="M0-60C12-48 9-36 0-35C-9-36-12-46-5-50C-4-46-1-48 0-60Z" fill="#a63be0" ${L}/><path d="M0-50C6-44 4-38 0-37C-4-38-5-42-1-44Z" fill="#f0b8ff"/>`],
 ];

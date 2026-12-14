@@ -128,6 +128,7 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     if (e.t === 'divide') { poeira(e.x, e.y, 18, '#8fe05a', 260); texto(e.x, e.y, 'Dividiu!', '#b9ec8c', 20); }
     if (e.t === 'morte') { const d = doDisco(e.id); ver(e.id).some = .35; poeira(d.x, d.y, 18, d.time ? '#ff9d7a' : '#ffe9a9', 280); tocar('morte'); tremer(.3); if (!vivos(b, d.time).length) { final = { x: d.x, y: d.y, t: 1 }; trava = .13; tremer(.5); } aoMudar(); }
     if (e.t === 'parede' || e.t === 'toque') { tocar(e.t, f); poeira(e.x, e.y, 3, '#fff3d6', 90); const l = doDisco(b.lancado); if (Math.hypot(l.x - e.x, l.y - e.y) < l.r * 2) amassar(l.id, Math.atan2(l.vy, l.vx), f); }
+    if (e.t === 'cristal') { poeira(e.x, e.y, 20, '#c9f2ff', 260); anel(e.x, e.y, 36, '#c9f2ff'); tremer(.18); tocar('gelo'); vibrar(15); }
     if (e.t === 'mola') { tocar('mola'); pulos.set(`${e.ox},${e.oy}`, .25); }
     if (e.t === 'perdeu') aoDizer(e.time ? 'Os monstros estão congelados. Jogue de novo!' : 'Sua equipe perdeu a vez.');
     if (e.t === 'vez') {

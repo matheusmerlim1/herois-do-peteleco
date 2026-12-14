@@ -27,7 +27,7 @@ section:focus,#j-titulo:focus{outline:none;box-shadow:none}
 body:has(#batalha:not([hidden])) #mr-portfolio-btn{display:none}
 #telas{flex:1;min-height:0;position:relative}
 #telas>section{position:absolute;inset:0;overflow-y:auto;padding:18px 16px 28px}
-#telas>#trilha{padding:0;background:#4a231f}
+#telas>#trilha{padding:0;background:#33244a}
 #telas h2{font-size:22px;margin-bottom:10px}
 #telas h3{font-size:19px;margin:20px 0 8px}
 

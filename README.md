@@ -1,8 +1,8 @@
 # Heróis do Peteleco
 
 Jogo de celular: arraste o disco de um herói na direção desejada e solte contra os discos dos monstros.
-O disco ricocheteia nas paredes, e cada golpe seguido aumenta o combo. São 15 fases em trilha
-(bosque, cripta e vulcão), 8 heróis, 12 monstros (3 chefes) e 4 obstáculos. Arte, sons e regras próprios.
+O disco ricocheteia nas paredes, e cada golpe seguido aumenta o combo. São 25 fases em trilha
+(bosque, cripta, vulcão, pico gelado e castelo), 8 heróis, 18 monstros (5 chefes) e 5 obstáculos. Arte, sons e regras próprios.
 
 | Herói | Efeito |
 |---|---|

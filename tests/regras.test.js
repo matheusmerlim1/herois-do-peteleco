@@ -151,6 +151,19 @@ test('mira: mostra o rumo depois do choque, e a do ladino atravessa', () => {
   const l = cena([['ladino', 200, 450]], [['orc', 200, 300], ['orc', 200, 200]]);
   assert.deepEqual(preverCaminho(l, 1, CIMA, 1).furados, [2, 3]);
 });
+test('boneco de neve congela herói, que perde a vez; cristal quebra na primeira batida', () => {
+  const b = cena([['guerreiro', 200, 400], ['arqueira', 340, 540]], [['boneco', 200, 200]]);
+  lancar(b, 2, 0, .1); rodar(b); assert.equal(b.vez, MONSTRO);
+  lancar(b, 3, -CIMA, .8); rodar(b);
+  assert.equal(b.vez, HEROI); assert.equal(b.discos[0].gelo, 1); assert.ok(!disponiveis(b).includes(b.discos[0]));
+  lancar(b, 2, 0, .1); rodar(b); assert.equal(b.discos[0].gelo, 0);
+  const c = cena([['guerreiro', 200, 450]], [['golem', 60, 60]], [['cristal', 200, 250, 22]]);
+  lancar(c, 1, CIMA, 1); rodar(c); assert.equal(c.obs[0].vivo, false); assert.equal(c.ev.filter(e => e.t === 'cristal').length, 1);
+});
+test('quem já tinha vencido as 15 fases abre a 16 sem perder nada', () => {
+  const p = P.validar({ ...P.novo(), fase: 15, estrelas: Array(15).fill(3), ouro: 50 });
+  assert.equal(p.fase, 15); assert.equal(p.estrelas.length, FASES.length); assert.equal(p.estrelas[14], 3); assert.equal(p.estrelas[15], 0);
+});
 test('IA escolhe jogada válida', () => {
   const b = criarBatalha(FASES[14], INICIAL);
   lancar(b, 1, 1, .1); rodar(b); assert.equal(b.vez, MONSTRO);

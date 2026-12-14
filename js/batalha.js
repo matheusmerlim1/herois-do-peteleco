@@ -192,6 +192,7 @@ function obstaculo(b, d, o) {
   const vn = quicarFixo(d, o, o.tipo === 'mola' ? 1.45 : .97);
   if (o.tipo === 'barril') { if (vn > 40) estourar(b, o); return; }
   if (vn < 30) return;
+  if (o.tipo === 'cristal') { o.vivo = false; avisar(b, 'cristal', { x: o.x, y: o.y, vn }); return; }
   if (o.tipo === 'espinho' && primeira(b, `e${d.id}`)) ferir(b, d, 8 + b.nivel, 'espinho');
   avisar(b, o.tipo === 'mola' ? 'mola' : 'parede', { x: d.x, y: d.y, vn, ox: o.x, oy: o.y });
 }

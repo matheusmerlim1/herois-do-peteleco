@@ -42,6 +42,12 @@ export const INIMIGOS = {
   reigosma: { nome: 'Rei Gosma', hp: 165, atq: 20, m: 2.4, vel: .85, r: 44, chefe: true, efeito: 'divide', resumo: 'Com metade da vida, solta duas gosmas.' },
   rainha: { nome: 'Rainha da Cripta', hp: 175, atq: 20, m: 2.2, vel: 1, r: 42, chefe: true, efeito: 'reergue', resumo: 'Traz de volta monstros caídos.' },
   dragao: { nome: 'Dragão Brasa', hp: 215, atq: 19, m: 2.8, vel: 1, r: 46, chefe: true, efeito: 'explosao', poder: 8, raio: 95, resumo: 'O golpe dele incendeia tudo em volta.' },
+  lobo: { nome: 'Lobo do Gelo', hp: 58, atq: 17, m: 1, vel: 1.25, r: 28, resumo: 'Muito veloz: chega longe e bate forte.' },
+  boneco: { nome: 'Boneco de Neve', hp: 60, atq: 11, m: 1.3, vel: .95, r: 30, efeito: 'gelo', resumo: 'Congela o primeiro herói que toca.' },
+  cavaleiro: { nome: 'Cavaleiro', hp: 78, atq: 18, m: 2, vel: .95, r: 33, armadura: .25, efeito: 'escudo', poder: 10, resumo: 'De armadura. Dá escudo aos monstros que toca.' },
+  besteiro: { nome: 'Besteiro', hp: 52, atq: 11, m: .9, vel: 1.05, r: 28, efeito: 'flecha', poder: 7, resumo: 'Ao tocar um herói, atira nele e no mais próximo.' },
+  yeti: { nome: 'Yeti', hp: 195, atq: 19, m: 2.8, vel: 1, r: 45, chefe: true, efeito: 'gelo', resumo: 'Cada investida congela um herói.' },
+  reisombrio: { nome: 'Rei Sombrio', hp: 235, atq: 20, m: 2.8, vel: 1.1, r: 46, chefe: true, armadura: .2, efeito: 'atravessa', resumo: 'Atravessa a equipe inteira, e a armadura segura parte da pancada.' },
 };
 
 export const OBSTACULOS = {
@@ -49,6 +55,7 @@ export const OBSTACULOS = {
   mola: { nome: 'Mola', resumo: 'Devolve o disco com mais força.' },
   espinho: { nome: 'Espinho', resumo: 'Fere qualquer disco que encosta.' },
   barril: { nome: 'Barril', resumo: 'Explode com a batida e fere todos em volta.' },
+  cristal: { nome: 'Cristal', resumo: 'Segura um disco só: quebra na primeira batida.' },
 };
 
 // Cada arena é um polígono fechado; as bordas são as paredes onde os discos quicam.
@@ -58,6 +65,8 @@ export const ARENAS = {
   ravina: [14,14, 300,14, 300,100, 386,170, 386,606, 14,606, 14,420, 90,350, 90,250, 14,190],
   octogono: [130,14, 270,14, 386,150, 386,480, 290,606, 110,606, 14,480, 14,150],
   cruz: [100,14, 300,14, 300,110, 386,150, 386,260, 320,310, 386,380, 386,606, 14,606, 14,380, 80,310, 14,260, 14,150, 100,110],
+  salao: [60,14, 340,14, 386,120, 330,220, 386,330, 386,540, 330,606, 70,606, 14,540, 14,330, 70,220, 14,120],
+  torre: [110,14, 290,14, 290,90, 386,90, 386,210, 340,210, 340,330, 386,330, 386,606, 14,606, 14,330, 60,330, 60,210, 14,210, 14,90, 110,90],
 };
 export const POSICOES = [[115,500], [285,500], [200,445], [200,555]];
 
@@ -65,6 +74,8 @@ export const REGIOES = [
   { id: 'bosque', nome: 'Bosque Manso' },
   { id: 'cripta', nome: 'Cripta Velha' },
   { id: 'vulcao', nome: 'Serra de Brasa' },
+  { id: 'gelo', nome: 'Pico Gelado' },
+  { id: 'castelo', nome: 'Castelo Sombrio' },
 ];
 
 // ini: [tipo, x, y] · obs: [tipo, x, y, raio] · libera: herói ganho na primeira vitória
@@ -87,4 +98,14 @@ export const FASES = [
   f(2, 'Forja dos Orcs', 'ravina', [['orc',80,90],['orc',220,90],['xama',150,180],['diabrete',310,210]], [['espinho',240,310,18],['barril',245,190,17]]),
   f(2, 'Garganta de Fogo', 'ampulheta', [['golem',100,130],['orc',300,130],['diabrete',200,70],['xama',200,190]], [['espinho',50,440,16],['espinho',350,440,16],['mola',200,305,22]]),
   f(2, 'Ninho do Dragão', 'octogono', [['dragao',200,120],['diabrete',90,230],['diabrete',310,230]], [['barril',200,235,17],['pilar',110,360,24],['pilar',290,360,24]]),
+  f(3, 'Trilha Nevada', 'patio', [['lobo',100,120],['lobo',300,120],['boneco',200,180],['morcego',200,80]], [['cristal',110,280,22],['cristal',290,280,22]]),
+  f(3, 'Lago Rachado', 'salao', [['boneco',110,120],['boneco',290,120],['aranha',200,70],['lobo',200,190]], [['cristal',200,300,24],['espinho',90,345,16],['espinho',310,345,16]]),
+  f(3, 'Toca dos Lobos', 'ravina', [['lobo',80,90],['lobo',220,90],['lobo',310,210],['xama',150,190]], [['cristal',240,310,22],['mola',345,400,20]]),
+  f(3, 'Ponte de Gelo', 'ampulheta', [['golem',100,130],['golem',300,130],['boneco',200,70],['lobo',200,190]], [['cristal',130,310,20],['cristal',270,310,20],['barril',200,270,17]]),
+  f(3, 'Covil do Yeti', 'octogono', [['yeti',200,120],['boneco',90,230],['lobo',310,230]], [['cristal',100,350,24],['cristal',300,350,24],['mola',200,310,22]]),
+  f(4, 'Portão do Castelo', 'torre', [['cavaleiro',120,150],['cavaleiro',280,150],['besteiro',200,60],['besteiro',200,210]], [['pilar',125,300,22],['pilar',275,300,22]]),
+  f(4, 'Pátio de Armas', 'patio', [['orc',100,130],['orc',300,130],['cavaleiro',200,180],['besteiro',200,80]], [['barril',120,270,17],['barril',280,270,17],['espinho',200,320,18]]),
+  f(4, 'Torre do Feiticeiro', 'cruz', [['diabrete',145,60],['xama',255,60],['cavaleiro',200,160],['besteiro',70,200],['besteiro',330,200]], [['mola',200,290,22],['cristal',60,400,20],['cristal',340,400,20]]),
+  f(4, 'Sala das Lanças', 'ravina', [['cavaleiro',80,90],['cavaleiro',220,90],['besteiro',140,185],['morcego',225,200],['diabrete',320,215]], [['espinho',135,330,17],['cristal',235,330,22],['espinho',335,330,17]]),
+  f(4, 'Trono Sombrio', 'salao', [['reisombrio',200,110],['cavaleiro',120,235],['besteiro',280,235]], [['barril',200,215,17],['pilar',85,345,22],['pilar',315,345,22],['mola',200,325,20]]),
 ].map((fase, i) => ({ ...fase, nivel: DIFICULDADE(i) }));
