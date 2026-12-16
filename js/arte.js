@@ -238,10 +238,11 @@ const METAL = { heroi: ['#d9ff9a', '#5fdc42', '#1f7a34'], monstro: ['#ffb19a', '
 const guardados = new Map();
 const guardar = (chave, w, pintar) => {
   let cv = guardados.get(chave);
-  if (!cv) {
-    if (guardados.size > 220) { const [velha, img] = guardados.entries().next().value; img.width = 0; guardados.delete(velha); } // solta só a mais antiga
-    cv = document.createElement('canvas'); cv.width = cv.height = w; pintar(cv.getContext('2d'), cv); guardados.set(chave, cv);
-  }
+  if (cv) { guardados.delete(chave); guardados.set(chave, cv); return cv; } // usada agora: vai para o fim da fila
+  // solta a menos usada sem apagá-la: quem ainda a desenha neste quadro termina normalmente
+  if (guardados.size > 260) guardados.delete(guardados.keys().next().value);
+  cv = document.createElement('canvas'); cv.width = cv.height = w; pintar(cv.getContext('2d'), cv); guardados.set(chave, cv);
+  cv.addEventListener('contextlost', perdeu); // o celular sem memória de vídeo apaga a imagem
   return cv;
 };
 
@@ -281,7 +282,9 @@ export function disco(tipo, px, apagado = false, camada = '') {
   });
 }
 // Sombra macia no chão.
-export function esquecer() { for (const img of guardados.values()) img.width = 0; guardados.clear(); }
+export function esquecer() { guardados.clear(); }
+let avisado = 0;
+function perdeu() { guardados.clear(); if (!avisado) avisado = setTimeout(() => { avisado = 0; dispatchEvent(new Event('imagens-perdidas')); }, 50); }
 export const sombra = px => guardar('sombra ' + (px = Math.max(8, Math.round(px))), px, c => {
   const h = px / 2, g = c.createRadialGradient(h, h, h * .5, h, h, h); g.addColorStop(0, 'rgba(34,8,30,.62)'); g.addColorStop(.6, 'rgba(34,8,30,.34)'); g.addColorStop(1, 'rgba(34,8,30,0)');
   c.fillStyle = g; c.fillRect(0, 0, px, px);

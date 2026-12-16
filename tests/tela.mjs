@@ -54,6 +54,17 @@ try {
   await clicar(`document.querySelector('#topo .engrenagem')`); await foto('config2'); await clicar(texto('Pronto'));
   await clicar(`document.querySelector('[data-aba=ajuda]')`); await n.js(`document.querySelector('#ajuda').scrollTop=0`); await foto('ajuda');
   for (const i of [3, 9, 14]) { await n.js(`jogo.jogar(${i})`); await espera(500); await foto('fase' + (i + 1)); }
+  // antes da luta: arrasta um herói, troca dois de lugar e começa; a arrumação fica salva
+  assert.equal(await n.js(`jogo.tela.arrumando`), true);
+  q = await n.js(`jogo.tela.naPagina(1)`); let alvo = await n.js(`(()=>{const q=jogo.tela.naPagina(1);return {x:q.x-50*q.esc,y:q.y+40*q.esc}})()`);
+  await n.puxar(q.x, q.y, alvo.x, alvo.y); await n.toque('touchEnd'); await espera(200); await foto('arrumar');
+  const onde = await n.js(`jogo.tela.formacao[0]`); assert.ok(onde[0] < 115 && onde[1] > 500, 'o herói foi arrastado: ' + onde);
+  const [p2, p3] = [await n.js(`jogo.tela.naPagina(2)`), await n.js(`jogo.tela.naPagina(3)`)];
+  await n.puxar(p2.x, p2.y, p3.x, p3.y); await n.toque('touchEnd'); await espera(200);
+  assert.deepEqual(await n.js(`jogo.tela.naPagina(2)`), p3);
+  await clicar(texto('Começar a luta')); assert.equal(await n.js(`jogo.tela.minhaVez()`), true);
+  assert.deepEqual(JSON.parse(await n.js(`localStorage['peteleco-v1']`)).formacao[0], onde);
+  await n.js(`jogo.jogar(14)`); await espera(400); assert.deepEqual(await n.js(`jogo.tela.formacao[0]`), onde); await n.js(`jogo.tela.iniciar()`);
   // o campo não pode mudar de tamanho com o texto da dica (apagava a tela e travava)
   assert.equal(await n.js(`(()=>{const c=document.querySelector('#campo'),d=document.querySelector('#dica'),antes=c.clientHeight,t=d.textContent;d.textContent='Ao tocar um inimigo, atira uma flecha nele e outra no mais próximo de todos.';const ok=c.clientHeight===antes&&d.scrollHeight<=d.clientHeight;d.textContent='';const ok2=c.clientHeight===antes;d.textContent=t;return ok&&ok2})()`), true);
   // uma jogada forte na última fase, para ver os efeitos

@@ -6,7 +6,7 @@ export const custo = nivel => 60 + 50 * (nivel - 1);
 const INICIAIS = ['guerreiro', 'curandeira', 'arqueira', 'guardia'];
 
 export const novo = () => ({ fase: 0, estrelas: FASES.map(() => 0), ouro: 0,
-  niveis: Object.fromEntries(INICIAIS.map(h => [h, 1])), equipe: [...INICIAIS], som: true, musica: true, vibrar: true, efeitos: true });
+  niveis: Object.fromEntries(INICIAIS.map(h => [h, 1])), equipe: [...INICIAIS], som: true, musica: true, vibrar: true, efeitos: true, formacao: null });
 
 export function validar(p) {
   const n = novo();
@@ -18,6 +18,8 @@ export function validar(p) {
   for (const h in HEROIS) if (p.niveis?.[h]) n.niveis[h] = int(p.niveis[h], 1, NIVEL_MAX);
   const eq = Array.isArray(p.equipe) ? [...new Set(p.equipe)].filter(h => n.niveis[h]) : [];
   if (eq.length === 4) n.equipe = eq;
+  const f = p.formacao; // onde o jogador deixou cada herói da equipe na última luta
+  if (Array.isArray(f) && f.length === 4 && f.every(q => Array.isArray(q) && q[0] >= 0 && q[0] <= 400 && q[1] >= 0 && q[1] <= 620)) n.formacao = f.map(q => [Math.round(q[0]), Math.round(q[1])]);
   n.som = p.som !== false; n.musica = p.musica !== false; n.vibrar = p.vibrar !== false; n.efeitos = p.efeitos !== false;
   return n;
 }

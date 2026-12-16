@@ -1,6 +1,6 @@
 // Tela da batalha: lê o estado de batalha.js, desenha, recebe o dedo e solta o peteleco.
 import { LARGURA, ALTURA, INIMIGOS, HEROIS } from './dados.js';
-import { criarBatalha, lancar, passo, disponiveis, preverCaminho, vivos, armar, HEROI } from './batalha.js';
+import { criarBatalha, lancar, passo, disponiveis, preverCaminho, vivos, armar, HEROI, ZONA, posicionar, trocar, arrumar, iniciar } from './batalha.js';
 import { DT, rapidez } from './fisica.js';
 import { pensar } from './ia.js';
 import { disco, sombra, ARO, cenario, obstaculo, esquecer } from './arte.js';
@@ -14,10 +14,11 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
   const c = canvas.getContext('2d');
   let b = null, regiao = 0, ia = {}, fundo = null, pintado = '', esc = 1, ox = 0, oy = 0, dpr = 1, rodando = false, laco = 0, pausado = false;
   let sel = 0, mira = null, puxo = null, cpu = null, sobra = 0, trava = 0, trauma = 0, fortes = true, final = null, agora = 0, fimEm = 0, semente = 1, guia = false;
-  let fx = [], fila = [], vista = new Map(), rastro = [], pulos = new Map();
+  let pega = null, fx = [], fila = [], vista = new Map(), rastro = [], pulos = new Map();
 
   const doDisco = id => b.discos.find(d => d.id === id);
   const minhaVez = () => b && b.fase === 'mirar' && b.vez === HEROI && !b.fim;
+  const arrumando = () => b?.fase === 'posicionar';
 
   function medir() {
     const q = canvas.getBoundingClientRect();
@@ -29,7 +30,8 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } // mudar o tamanho apaga o campo
     esc = Math.min(q.width / LARGURA, q.height / ALTURA);
     ox = (q.width - LARGURA * esc) / 2; oy = (q.height - ALTURA * esc) / 2;
-    fundo ??= document.createElement('canvas'); fundo.width = w; fundo.height = h; // sempre a mesma imagem: cada uma ocupa uns 7 MB
+    if (!fundo) { fundo = document.createElement('canvas'); fundo.addEventListener('contextrestored', () => { pintado = ''; medir(); }); }
+    fundo.width = w; fundo.height = h; // sempre a mesma imagem: cada uma ocupa uns 7 MB
     const f = fundo.getContext('2d');
     f.setTransform(esc * dpr, 0, 0, esc * dpr, ox * dpr, oy * dpr);
     cenario(f, regiao, b.arena, { x: -ox / esc, y: -oy / esc, w: q.width / esc, h: q.height / esc }, semente);
@@ -37,12 +39,15 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
   }
   new ResizeObserver(medir).observe(canvas);
   // sem memória de vídeo, o celular apaga as imagens: refaz todas quando ela volta
-  canvas.addEventListener('contextrestored', () => { esquecer(); fundo = null; pintado = ''; medir(); });
+  const refazer = () => { esquecer(); fundo = null; pintado = ''; medir(); };
+  canvas.addEventListener('contextrestored', refazer);
+  addEventListener('imagens-perdidas', refazer);
 
   function comecar(fase, indice, equipe, niveis, op) {
     b = criarBatalha(fase, equipe, niveis); regiao = fase.regiao; ia = op.ia; semente = indice + 1; guia = op.guia;
     fx = []; fila = []; rastro = []; vista = new Map(); pulos = new Map(); cpu = null; mira = puxo = null;
-    fimEm = trava = trauma = sobra = 0; final = null; pausado = false; sel = disponiveis(b)[0].id;
+    fimEm = trava = trauma = sobra = 0; final = null; pausado = false; pega = null; sel = disponiveis(b)[0].id;
+    if (op.arrumar) { b.fase = 'posicionar'; arrumar(b, op.formacao); }
     medir(); aoMudar();
     if (!rodando) { rodando = true; let antes = performance.now(); const volta = ++laco; requestAnimationFrame(function q(t) { if (!rodando || volta !== laco) return; requestAnimationFrame(q); const dt = Math.min(.05, (t - antes) / 1000); antes = t; quadro(dt); }); } // agenda antes de desenhar: um erro não congela o jogo
   }
@@ -54,6 +59,13 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     const q = ponto(e), perto = (d, folga) => Math.hypot(d.x - q.x, d.y - q.y) < d.r + folga;
     const inimigo = b.discos.find(d => d.vivo && d.time !== HEROI && perto(d, 2));
     if (inimigo) aoDizer(`${INIMIGOS[inimigo.tipo].nome}: ${INIMIGOS[inimigo.tipo].resumo}`);
+    if (arrumando()) {
+      const d = vivos(b, HEROI).filter(x => perto(x, 12)).sort((m, n) => Math.hypot(m.x - q.x, m.y - q.y) - Math.hypot(n.x - q.x, n.y - q.y))[0];
+      if (!d) return;
+      sel = d.id; pega = { id: e.pointerId, d, dx: d.x - q.x, dy: d.y - q.y, x: d.x, y: d.y }; tocar('clique'); vibrar(8); aoMudar();
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* toque já solto */ }
+      return;
+    }
     if (!minhaVez()) return;
     const meu = disponiveis(b).filter(d => perto(d, 16)).sort((m, n) => Math.hypot(m.x - q.x, m.y - q.y) - Math.hypot(n.x - q.x, n.y - q.y))[0];
     if (meu) escolherHeroi(meu.id);
@@ -62,12 +74,20 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     try { canvas.setPointerCapture(e.pointerId); } catch { /* toque já solto */ }
   });
   canvas.addEventListener('pointermove', e => {
+    if (pega && e.pointerId === pega.id) { const q = ponto(e); posicionar(b, pega.d.id, q.x + pega.dx, q.y + pega.dy); return; }
     if (!puxo || e.pointerId !== puxo.id || !minhaVez()) return;
     const q = ponto(e), dx = q.x - puxo.x, dy = q.y - puxo.y; // o disco vai para onde o dedo arrasta
     apontar(Math.atan2(dy, dx), Math.min(1, Math.hypot(dx, dy) / PUXAO));
   });
+  canvas.addEventListener('pointerup', e => {
+    if (!pega || e.pointerId !== pega.id) return;
+    const q = ponto(e), { d, x, y } = pega, outro = vivos(b, HEROI).find(o => o !== d && Math.hypot(o.x - q.x, o.y - q.y) < o.r + 4);
+    pega = null; // soltou em cima de outro herói: os dois trocam de lugar
+    if (outro && trocar(b, d, outro, x, y)) { tocar('toque', .6); vibrar(12); }
+    aoMudar();
+  });
   canvas.addEventListener('pointerup', e => { if (!puxo || e.pointerId !== puxo.id) return; puxo = null; soltar(); });
-  canvas.addEventListener('pointercancel', () => { puxo = null; mira = null; });
+  canvas.addEventListener('pointercancel', () => { puxo = null; mira = null; pega = null; });
 
   function apontar(ang, forca) {
     if (forca >= 1 && mira && mira.forca < 1) vibrar(12); // avisa no dedo que chegou à força total
@@ -78,11 +98,17 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     if (m && m.forca >= MINIMO && minhaVez() && lancar(b, sel, m.ang, m.forca)) { guia = false; aoMudar(); }
   }
   function escolherHeroi(id) {
+    if (arrumando() && vivos(b, HEROI).some(d => d.id === id)) { sel = id; tocar('clique'); aoMudar(); return true; }
     if (!minhaVez() || !disponiveis(b).some(d => d.id === id)) return false;
     if (sel !== id) { sel = id; mira = null; tocar('clique'); }
     aoMudar(); return true;
   }
   document.addEventListener('keydown', e => {
+    if (arrumando() && !pausado && !e.target.closest?.('button')) { // setas movem o herói escolhido
+      const d = doDisco(sel), m = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key];
+      if (m) { posicionar(b, sel, d.x + m[0], d.y + m[1]); e.preventDefault(); }
+      return;
+    }
     if (!minhaVez() || pausado || (e.target.closest?.('button') && !e.key.startsWith('Arrow'))) return;
     const m = mira || { ang: -Math.PI / 2, forca: .8 }, passoAng = e.shiftKey ? .01 : .05;
     if (e.key === 'ArrowLeft') apontar(m.ang - passoAng, m.forca);
@@ -184,7 +210,7 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     if (!d.vivo) { if (v.some <= 0) return; v.some -= pausado ? 0 : dt; }
     v.hp = v.hp === null ? d.hp : v.hp + (d.hp - v.hp) * Math.min(1, dt * 9);
     v.pisca = Math.max(0, v.pisca - dt); v.amassa = Math.max(0, v.amassa - dt);
-    const r = d.r * (d.vivo ? 1 + v.pisca * .9 : Math.max(0, v.some / .35)), pode = minhaVez() && d.time === HEROI && disponiveis(b).includes(d);
+    const r = d.r * (d.vivo ? 1 + v.pisca * .9 : Math.max(0, v.some / .35)), pode = d.time === HEROI && (arrumando() || minhaVez() && disponiveis(b).includes(d));
     const px = d.r * 2 * esc * dpr, fosco = d.time === HEROI && minhaVez() && !pode;
     const ls = r * 2.75; c.drawImage(sombra(d.r * 2.75 * esc * dpr), d.x - ls / 2 + 6, d.y - ls / 2 + 10, ls, ls);
     if (d.especial || (b.armado && minhaVez() && d.id === sel)) { // raios do especial
@@ -251,6 +277,18 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     if (m.alvo) { const x = doDisco(m.alvo); seta(x.x, x.y, m.empurra, x.r, x.time === HEROI ? '#9df58b' : '#ffe066'); seta(ant.x, ant.y, m.volta, d.r, '#fff'); c.setLineDash([6, 5]); c.lineWidth = 3; c.strokeStyle = '#fff'; circ(ant.x, ant.y, d.r); c.stroke(); c.setLineDash([]); }
   }
   function desenhar(dt) {
+    try { pintarQuadro(dt); } catch (erro) { // uma imagem perdida não pode deixar só o fundo na tela: refaz tudo no próximo quadro
+      esquecer(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; console.error(erro);
+    }
+  }
+  function zonaDeArrumar() {
+    c.save(); c.beginPath(); for (let i = 0; i < b.arena.length; i += 2) c.lineTo(b.arena[i], b.arena[i + 1]); c.closePath(); c.clip();
+    c.fillStyle = 'rgba(255,248,214,.22)'; c.fillRect(0, ZONA, LARGURA, ALTURA - ZONA);
+    c.setLineDash([12, 8]); c.lineWidth = 4; c.strokeStyle = TINTA; c.beginPath(); c.moveTo(0, ZONA); c.lineTo(LARGURA, ZONA); c.stroke();
+    c.lineWidth = 2.5; c.strokeStyle = '#fff6dc'; c.stroke(); c.setLineDash([]); c.restore();
+    escrever('Arrume sua equipe aqui', LARGURA / 2, ZONA - 16, 19, '#fff6dc');
+  }
+  function pintarQuadro(dt) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(fundo, 0, 0);
     const s = agitado() ? trauma * trauma * 9 : 0, t = agora * 30, e = esc * dpr;
     c.setTransform(e, 0, 0, e, ox * dpr + s * Math.sin(t * 1.7) * e, oy * dpr + s * Math.sin(t * 2.3) * e);
@@ -261,6 +299,7 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
       c.drawImage(fundo, -ox / esc, -oy / esc, canvas.width / e, canvas.height / e);
     }
     for (const o of b.obs) if (o.vivo) obstaculo(c, o, regiao, pulos.get(`${o.x},${o.y}`) || 0, e);
+    if (arrumando()) zonaDeArrumar();
     const l = doDisco(b.lancado);
     if (l && rastro.length > 2) {
       c.lineCap = 'round';
@@ -301,6 +340,8 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
 
   return {
     armar() { if (pausado || !b || !armar(b)) return false; mira = null; tocar(b.armado ? 'furia' : 'clique'); aoMudar(); return true; },
+    iniciar() { if (!b || pausado || !iniciar(b)) return false; pega = null; tocar('lancar', .5); aoMudar(); return true; },
+    get arrumando() { return arrumando(); }, get formacao() { return vivos(b, HEROI).map(d => [Math.round(d.x), Math.round(d.y)]); },
     comecar, escolherHeroi, efeitos(v) { fortes = v; }, pausar(v) { pausado = v; mira = puxo = null; }, parar() { rodando = false; b = null; },
     get estado() { return b; }, get selecionado() { return sel; }, minhaVez,
     // posição de um disco na página, em px (usada nos testes de toque)

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FASES, ARENAS, HEROIS, INIMIGOS, POSICOES } from '../js/dados.js';
-import { criarBatalha, armar, lancar, passo, disponiveis, preverCaminho, clonar, HEROI, MONSTRO } from '../js/batalha.js';
+import { criarBatalha, armar, lancar, passo, disponiveis, preverCaminho, clonar, HEROI, MONSTRO, ZONA, posicionar, trocar, arrumar, iniciar } from '../js/batalha.js';
 import { escolher } from '../js/ia.js';
 import * as P from '../js/progresso.js';
 
@@ -163,6 +163,20 @@ test('boneco de neve congela herói, que perde a vez; cristal quebra na primeira
 test('quem já tinha vencido as 15 fases abre a 16 sem perder nada', () => {
   const p = P.validar({ ...P.novo(), fase: 15, estrelas: Array(15).fill(3), ouro: 50 });
   assert.equal(p.fase, 15); assert.equal(p.estrelas.length, FASES.length); assert.equal(p.estrelas[14], 3); assert.equal(p.estrelas[15], 0);
+});
+test('arrumação: só na faixa de baixo, sem encostar, troca de lugar e repete a última', () => {
+  const b = criarBatalha(FASES[15], INICIAL), [a, o] = b.discos;
+  assert.equal(posicionar(b, 1, 60, 560), false); // ainda não é hora de arrumar
+  b.fase = 'posicionar';
+  assert.ok(posicionar(b, 1, 70, 560)); assert.deepEqual([a.x, a.y], [70, 560]);
+  posicionar(b, 1, 70, 200); assert.ok(a.y - a.r >= ZONA, 'não sobe para o lado dos monstros');
+  posicionar(b, 1, o.x, o.y); assert.ok(Math.hypot(a.x - o.x, a.y - o.y) >= a.r + o.r, 'não fica em cima de outro');
+  const x = a.x, y = a.y, ox = o.x, oy = o.y; assert.ok(trocar(b, a, o, x, y)); assert.deepEqual([a.x, a.y, o.x, o.y], [ox, oy, x, y]);
+  const forma = b.discos.filter(d => !d.time).map(d => [d.x, d.y]), c = criarBatalha(FASES[16], INICIAL);
+  c.fase = 'posicionar'; assert.ok(arrumar(c, forma)); assert.deepEqual(c.discos.filter(d => !d.time).map(d => [d.x, d.y]), forma);
+  assert.equal(arrumar(c, [[200, 100], [1, 1], [2, 2], [3, 3]]), false); assert.deepEqual(c.discos[0].x, forma[0][0]);
+  assert.equal(lancar(c, 1, CIMA, 1), false); assert.ok(iniciar(c)); assert.ok(lancar(c, 1, CIMA, 1));
+  assert.deepEqual(P.validar({ ...P.novo(), formacao: forma }).formacao, forma.map(q => q.map(Math.round)));
 });
 test('IA escolhe jogada válida', () => {
   const b = criarBatalha(FASES[14], INICIAL);

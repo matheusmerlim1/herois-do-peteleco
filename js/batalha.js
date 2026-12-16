@@ -41,6 +41,55 @@ export function disponiveis(b, time = b.vez) {
   return prontos.length ? prontos : soltos;
 }
 
+// ---------- antes da luta: o jogador arruma os heróis na faixa de baixo ----------
+export const ZONA = 370; // os heróis ficam inteiros abaixo desta linha
+const cabe = (pol, x, y, r) => {
+  let dentro = false, perto = 1e9;
+  for (let i = 0, j = pol.length - 2; i < pol.length; j = i, i += 2) {
+    const ax = pol[i], ay = pol[i + 1], bx = pol[j], by = pol[j + 1], ex = bx - ax, ey = by - ay;
+    if (ay > y !== by > y && x < ex * (y - ay) / ey + ax) dentro = !dentro;
+    const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey)));
+    perto = Math.min(perto, Math.hypot(x - ax - ex * t, y - ay - ey * t));
+  }
+  return dentro && perto >= r;
+};
+// folga: a arrumação salva vem arredondada e pode ficar meio pixel mais perto da parede
+export function lugarLivre(b, d, x, y, folga = 0) {
+  const r = d.r - folga;
+  if (y - r < ZONA || !cabe(b.arena, x, y, r)) return false;
+  const encosta = o => o !== d && o.vivo && Math.hypot(o.x - x, o.y - y) < o.r + r + 2;
+  return !b.discos.some(encosta) && !b.obs.some(encosta);
+}
+// Leva o herói até o ponto pedido ou, se ele estiver ocupado, até onde der no caminho.
+export function posicionar(b, id, x, y) {
+  const d = b.discos.find(o => o.id === id);
+  if (b.fase !== 'posicionar' || !d || d.time !== HEROI) return false;
+  for (let i = 12; i > 0; i--) {
+    const px = d.x + (x - d.x) * i / 12, py = d.y + (y - d.y) * i / 12;
+    if (lugarLivre(b, d, px, py)) { d.x = px; d.y = py; return true; }
+  }
+  return false;
+}
+// a vai para o lugar de o, e o vai para (x, y), de onde a saiu
+export function trocar(b, a, o, x, y) {
+  if (b.fase !== 'posicionar' || a === o || a.time !== HEROI || o.time !== HEROI) return false;
+  const antes = [a.x, a.y, o.x, o.y];
+  [a.x, a.y, o.x, o.y] = [o.x, o.y, x, y];
+  if (lugarLivre(b, a, a.x, a.y) && lugarLivre(b, o, o.x, o.y)) return true;
+  [a.x, a.y, o.x, o.y] = antes;
+  return false;
+}
+// Repete a última arrumação do jogador, se ela couber nesta arena.
+export function arrumar(b, formacao) {
+  const hs = vivos(b, HEROI), antes = hs.map(d => [d.x, d.y]);
+  if (!Array.isArray(formacao) || formacao.length < hs.length) return false;
+  hs.forEach((d, i) => { [d.x, d.y] = formacao[i]; });
+  if (hs.every(d => lugarLivre(b, d, d.x, d.y, 1.5))) return true;
+  hs.forEach((d, i) => { [d.x, d.y] = antes[i]; });
+  return false;
+}
+export function iniciar(b) { if (b.fase !== 'posicionar') return false; b.fase = 'mirar'; return true; }
+
 // Com a barra cheia, arma (ou desarma) o especial: vale para o próximo herói lançado.
 export function armar(b) {
   if (b.vez !== HEROI || b.fase !== 'mirar' || b.energia < CHEIA) return false;

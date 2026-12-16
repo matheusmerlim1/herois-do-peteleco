@@ -151,12 +151,20 @@ function jogar(i) {
   $('#cartas').replaceChildren(...p.equipe.map((h, k) => el('button', { type: 'button',
     onclick: () => { if (!tela.escolherHeroi(k + 1) && tela.minhaVez()) dizer(`${HEROIS[h].nome} não pode jogar agora.`); } },
     retrato(h, 34), el('b', {}, HEROIS[h].nome), el('small'), el('span', { className: 'barra' }, el('i')))));
-  tela.comecar(FASES[i], i, p.equipe, p.niveis, { ia: P.iaDaFase(i), guia: i === 0 && !p.estrelas[0] });
+  tela.comecar(FASES[i], i, p.equipe, p.niveis, { ia: P.iaDaFase(i), guia: i === 0 && !p.estrelas[0], arrumar: i > 0 || p.estrelas[0] > 0, formacao: p.formacao });
   document.activeElement?.blur();
 }
 function atualizarBatalha() {
   const b = tela.estado; if (!b) return;
   const meu = b.vez === HEROI, pode = disponiveis(b, HEROI);
+  if (tela.arrumando) { // antes da luta
+    por($('#b-vez'), 'Arrume sua equipe'); $('#b-vez').classList.remove('deles'); por($('#b-rodada'), 'Rodada 1');
+    [...$('#cartas').children].forEach((bt, k) => { const d = b.discos[k]; bt.setAttribute('aria-pressed', tela.selecionado === d.id); bt.setAttribute('aria-disabled', false); por(bt.querySelector('small'), String(d.hp)); });
+    const bt = $('#especial'); bt.className = 'pronto'; bt.removeAttribute('aria-pressed'); bt.setAttribute('aria-disabled', false);
+    bt.querySelector('i').style.transform = 'scaleX(1)'; por(bt.querySelector('span'), 'Começar a luta');
+    if (!dicaTempo) por($('#dica'), 'Arraste os heróis na faixa clara. Solte um sobre o outro para trocar.');
+    return;
+  }
   por($('#b-vez'), b.fim ? (b.fim === 'vitoria' ? 'Vitória!' : 'Derrota') : meu ? 'Sua vez' : 'Vez dos monstros');
   $('#b-vez').classList.toggle('deles', !meu); por($('#b-rodada'), 'Rodada ' + b.rodada);
   [...$('#cartas').children].forEach((bt, k) => {
@@ -230,7 +238,9 @@ $('#abas').onclick = e => {
   if (b.dataset.aba === 'trilha') irParaAtual();
 };
 $('#pausar').onclick = pausar;
-$('#especial').onclick = () => { if (!tela.armar() && tela.minhaVez()) dizer('Golpes e ajudas enchem a barra do especial.'); };
+$('#especial').onclick = () => {
+  if (tela.arrumando) { p.formacao = tela.formacao; salvar(); tela.iniciar(); return; }
+  if (!tela.armar() && tela.minhaVez()) dizer('Golpes e ajudas enchem a barra do especial.'); };
 for (const t in OBSTACULOS) {
   const cv = el('canvas', { width: 138, height: 138, 'aria-hidden': 'true' }), c = cv.getContext('2d');
   c.scale(3, 3); obstaculo(c, { tipo: t, x: 22, y: 21, r: 16 }, 0);
