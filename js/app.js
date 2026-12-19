@@ -377,7 +377,7 @@ window.atualizacaoPronta = (versao, notas) => { pronta = { versao, notas }; inst
 window.atualizacaoFalhou = () => { if (janela.open && !tela.estado) abrir('Atualização não instalada', [el('p', {}, 'Você pode jogar normalmente. O jogo tenta de novo na próxima vez que abrir.'), botoes(botao('Jogar', fechar))]); };
 janela.addEventListener('close', () => setTimeout(instalarSePronta, 400));
 if (window.App) {
-  $('#versao').textContent = `Versão ${window.App.versao()}. O jogo se atualiza sozinho ao abrir.`;
+  $('#versao').textContent = window.App.loja?.() ? `Versão ${window.App.versao()}. As atualizações chegam pela Google Play.` : `Versão ${window.App.versao()}. O jogo se atualiza sozinho ao abrir.`;
   const n = window.App.novidades(); // só vem preenchido na primeira abertura depois de atualizar
   if (n) setTimeout(() => abrir(`Novidades da ${window.App.versao()}`, [listaNotas(n), botoes(botao('Jogar', fechar))]), 300);
   window.App.procurar();

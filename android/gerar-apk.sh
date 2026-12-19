@@ -14,7 +14,7 @@ cp icones/icone-192.png "$T/res/mipmap-xxxhdpi/icone.png"
 cp android/AndroidManifest.xml "$T/"; cp -r android/src "$T/src"
 RAIZ="$PWD"; cd "$T"
 "$BT/aapt2.exe" compile --dir res -o res.zip
-"$BT/aapt2.exe" link -o base.apk -I "$JAR" --manifest AndroidManifest.xml -A assets --min-sdk-version 26 --target-sdk-version 35 \
+"$BT/aapt2.exe" link -o base.apk -I "$JAR" --manifest AndroidManifest.xml -A assets --min-sdk-version 26 --target-sdk-version 36 \
   --version-code $CODIGO --version-name "$VERSAO" res.zip
 javac -nowarn -encoding UTF-8 -source 11 -target 11 -cp "$JAR" -d cls src/br/peteleco/*.java
 java -cp "$(cygpath -m "$BT/lib/d8.jar")" com.android.tools.r8.D8 --min-api 26 --lib "$JAR" --output dex $(find cls -name '*.class')

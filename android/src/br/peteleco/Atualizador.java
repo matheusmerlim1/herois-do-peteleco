@@ -25,6 +25,7 @@ import org.json.JSONObject;
  */
 final class Atualizador {
     interface Aviso { void pronta(String versao, String notas); void falhou(); }
+    static final boolean LOJA = false;
 
     private static final String RELEASE = "https://api.github.com/repos/matheusmerlim1/herois-do-peteleco/releases/latest";
     private static final String BAIXAR = "https://github.com/matheusmerlim1/herois-do-peteleco/releases/download/";

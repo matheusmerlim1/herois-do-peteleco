@@ -14,7 +14,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import org.json.JSONObject;
 
-/** Mostra o jogo, que vai inteiro dentro do APK. A internet só é usada pelo Atualizador, para consultar o GitHub. */
+/** Mostra o jogo, que vai inteiro dentro do APK. A internet só é usada pelo Atualizador, para consultar o GitHub (a versão da loja não usa). */
 public class Principal extends Activity {
     private static final String SITE = "https://jogo.local/";
     private WebView web;
@@ -63,6 +63,13 @@ public class Principal extends Activity {
         });
         web.addJavascriptInterface(new Ponte(), "App");
         web.loadUrl(SITE);
+        // Android 13+: o botão voltar chega por aqui (com targetSdk 36 o onBackPressed não é mais chamado)
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+            android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::voltar);
+    }
+
+    private void voltar() {
+        web.evaluateJavascript("window.voltar ? voltar() : false", r -> { if (!"true".equals(r)) finish(); });
     }
 
     private void js(String codigo) { runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript(codigo, null); }); }
@@ -73,6 +80,7 @@ public class Principal extends Activity {
         @JavascriptInterface public String novidades() { return atualizador.novidades(); }
         @JavascriptInterface public void procurar() { atualizador.procurar(); }
         @JavascriptInterface public void instalar() { runOnUiThread(() -> atualizador.instalar()); }
+        @JavascriptInterface public boolean loja() { return Atualizador.LOJA; }
     }
 
     private static String tipo(String c) {
@@ -85,9 +93,7 @@ public class Principal extends Activity {
     }
 
     @SuppressWarnings("deprecation")
-    @Override public void onBackPressed() {
-        web.evaluateJavascript("window.voltar ? voltar() : false", r -> { if (!"true".equals(r)) finish(); });
-    }
+    @Override public void onBackPressed() { voltar(); }
     @Override protected void onPause() { super.onPause(); web.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); atualizador.procurar(); }
     @Override protected void onDestroy() { atualizador.encerrar(); web.destroy(); super.onDestroy(); }
