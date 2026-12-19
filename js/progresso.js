@@ -1,12 +1,12 @@
 // Progresso salvo no aparelho: fases, estrelas, ouro, heróis e equipe.
 import { HEROIS, FASES } from './dados.js';
 const CHAVE = 'peteleco-v1';
-export const NIVEL_MAX = 12;
+export const NIVEL_MAX = 15;
 export const custo = nivel => 60 + 50 * (nivel - 1);
 const INICIAIS = ['guerreiro', 'curandeira', 'arqueira', 'guardia'];
 
 export const novo = () => ({ fase: 0, estrelas: FASES.map(() => 0), ouro: 0,
-  niveis: Object.fromEntries(INICIAIS.map(h => [h, 1])), equipe: [...INICIAIS], som: true, musica: true, vibrar: true, efeitos: true, formacao: null });
+  niveis: Object.fromEntries(INICIAIS.map(h => [h, 1])), equipe: [...INICIAIS], som: true, musica: true, vibrar: true, efeitos: true, formacao: null, desafios: null });
 
 export function validar(p) {
   const n = novo();
@@ -20,6 +20,9 @@ export function validar(p) {
   if (eq.length === 4) n.equipe = eq;
   const f = p.formacao; // onde o jogador deixou cada herói da equipe na última luta
   if (Array.isArray(f) && f.length === 4 && f.every(q => Array.isArray(q) && q[0] >= 0 && q[0] <= 400 && q[1] >= 0 && q[1] <= 620)) n.formacao = f.map(q => [Math.round(q[0]), Math.round(q[1])]);
+  const d = p.desafios; // desafios do dia: estragado, ou de herói que não existe, é refeito
+  if (d && /^\d{4}-\d\d-\d\d$/.test(d.dia) && Array.isArray(d.fixo) && d.fixo.length === 4 && new Set(d.fixo).size === 4 && d.fixo.every(h => n.niveis[h]) && Array.isArray(d.feitos))
+    n.desafios = { dia: d.dia, base: int(d.base, 1, NIVEL_MAX), ate: int(d.ate, 0, 99), fixo: [...d.fixo], feitos: [...new Set(d.feitos.map(k => int(k, 0, 2)))] };
   n.som = p.som !== false; n.musica = p.musica !== false; n.vibrar = p.vibrar !== false; n.efeitos = p.efeitos !== false;
   return n;
 }

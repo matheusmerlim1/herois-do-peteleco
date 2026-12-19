@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FASES, ARENAS, HEROIS, INIMIGOS, POSICOES } from '../js/dados.js';
-import { criarBatalha, armar, lancar, passo, disponiveis, preverCaminho, clonar, HEROI, MONSTRO, ZONA, posicionar, trocar, arrumar, iniciar } from '../js/batalha.js';
+import { alcanca, criarBatalha, armar, lancar, passo, disponiveis, preverCaminho, clonar, HEROI, MONSTRO, ZONA, posicionar, trocar, arrumar, iniciar } from '../js/batalha.js';
 import { escolher } from '../js/ia.js';
 import * as P from '../js/progresso.js';
+import * as D from '../js/desafios.js';
 
 const CIMA = -Math.PI / 2;
 const dentro = (pol, x, y) => {
@@ -43,6 +44,13 @@ test('fases: tudo cabe dentro da arena e nada nasce sobreposto', () => {
     });
     if (f.libera) assert.ok(HEROIS[f.libera]);
   });
+});
+test('toda fase e todo desafio têm passagem: os heróis alcançam cada monstro', () => {
+  const ok = f => alcanca(ARENAS[f.arena], f.obs, POSICOES[2], f.ini.map(([t, x, y]) => [x, y, INIMIGOS[t].r]));
+  for (const f of FASES) assert.ok(ok(f), `${f.nome}: obstáculos fecham a passagem`);
+  assert.equal(ok({ arena: 'recife', obs: [['pilar',110,335,22],['pilar',290,335,22],['mola',200,330,20]], ini: [['kraken',200,110]] }), false, 'a barreira antiga da fase 30');
+  const p = P.novo(); p.fase = 30;
+  for (let dia = 1; dia <= 120; dia++) for (const d of D.gerar(D.novoDia(p, `2027-05-${dia}`))) assert.ok(ok(d.fase), `${d.nome} de ${dia}/5: sem passagem`);
 });
 test('discos nunca saem da arena nem ficam rodando para sempre', () => {
   let s = 3; const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -177,6 +185,32 @@ test('arrumação: só na faixa de baixo, sem encostar, troca de lugar e repete 
   assert.equal(arrumar(c, [[200, 100], [1, 1], [2, 2], [3, 3]]), false); assert.deepEqual(c.discos[0].x, forma[0][0]);
   assert.equal(lancar(c, 1, CIMA, 1), false); assert.ok(iniciar(c)); assert.ok(lancar(c, 1, CIMA, 1));
   assert.deepEqual(P.validar({ ...P.novo(), formacao: forma }).formacao, forma.map(q => q.map(Math.round)));
+});
+test('desafios do dia: iguais no mesmo dia, mudam no outro, tudo cabe na arena e o prêmio sai uma vez', () => {
+  const p = P.novo(); p.fase = 30; p.niveis.mago = 3; p.niveis.barda = 2;
+  const a = D.gerar(D.novoDia(p, '2026-12-18')), b = D.gerar(D.novoDia(p, '2026-12-18'));
+  assert.deepEqual(a, b); assert.notDeepEqual(a, D.gerar(D.novoDia(p, '2026-12-19')));
+  assert.deepEqual(a.map(d => d.dificuldade), ['Fácil', 'Médio', 'Difícil']); assert.ok(a[1].equipe.every(h => p.niveis[h]) && !a[0].equipe);
+  assert.ok(a[0].premio < a[1].premio && a[1].premio < a[2].premio);
+  for (let dia = 1; dia <= 200; dia++) for (const base of [1, 5, 12]) {
+    const q = { ...p, equipe: ['guerreiro', 'curandeira', 'arqueira', 'guardia'], niveis: { ...p.niveis, guerreiro: base, curandeira: base, arqueira: base, guardia: base } };
+    for (const d of D.gerar(D.novoDia(q, `2027-01-${dia}`))) {
+      const pol = ARENAS[d.fase.arena], c = [...d.fase.ini.map(([t, x, y]) => ({ t, x, y, r: INIMIGOS[t].r })), ...d.fase.obs.map(([t, x, y, r]) => ({ t, x, y, r })), ...POSICOES.map(([x, y]) => ({ t: 'herói', x, y, r: 33 }))];
+      assert.ok(d.fase.ini.length >= 3, `${d.nome}: monstros demais para a arena ${d.fase.arena}`);
+      c.forEach((u, i) => { assert.ok(dentro(pol, u.x, u.y) && borda(pol, u.x, u.y) >= u.r, `${d.nome}: ${u.t} fora`); c.slice(i + 1).forEach(v => assert.ok(Math.hypot(u.x - v.x, u.y - v.y) >= u.r + v.r, `${d.nome}: ${u.t} sobre ${v.t}`)); });
+    }
+  }
+  p.desafios = D.novoDia(p, '2026-12-18'); const o = p.ouro;
+  assert.equal(D.premiar(p, a[2]), a[2].premio); assert.equal(D.premiar(p, a[2]), 0); assert.equal(p.ouro, o + a[2].premio);
+  assert.equal(D.premiar(p, { ...a[0], dia: '2026-12-17' }), 0);
+  assert.deepEqual(P.validar(JSON.parse(JSON.stringify(p))).desafios, p.desafios);
+  assert.equal(P.validar({ ...p, desafios: { ...p.desafios, fixo: ['x', 'y', 'z', 'w'] } }).desafios, null);
+  assert.equal(D.nivelDoTime(['guerreiro', 'mago'], { guerreiro: 4, mago: 3 }), 3.5);
+});
+test('Kraken solta águas-vivas ao chegar na metade da vida', () => {
+  const c = cena([['guerreiro', 200, 420]], [['kraken', 200, 200]]);
+  c.discos[1].hp = 125; lancar(c, 1, CIMA, 1); rodar(c);
+  assert.equal(c.discos.filter(d => d.tipo === 'aguaviva').length, 2);
 });
 test('IA escolhe jogada válida', () => {
   const b = criarBatalha(FASES[14], INICIAL);

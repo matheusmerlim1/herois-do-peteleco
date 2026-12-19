@@ -286,7 +286,7 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     c.fillStyle = 'rgba(255,248,214,.22)'; c.fillRect(0, ZONA, LARGURA, ALTURA - ZONA);
     c.setLineDash([12, 8]); c.lineWidth = 4; c.strokeStyle = TINTA; c.beginPath(); c.moveTo(0, ZONA); c.lineTo(LARGURA, ZONA); c.stroke();
     c.lineWidth = 2.5; c.strokeStyle = '#fff6dc'; c.stroke(); c.setLineDash([]); c.restore();
-    escrever('Arrume sua equipe aqui', LARGURA / 2, ZONA - 16, 19, '#fff6dc');
+    escrever('Arrume sua equipe aqui', LARGURA / 2, ZONA + 20, 19, '#fff6dc');
   }
   function pintarQuadro(dt) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(fundo, 0, 0);

@@ -48,6 +48,10 @@ export const INIMIGOS = {
   besteiro: { nome: 'Besteiro', hp: 52, atq: 11, m: .9, vel: 1.05, r: 28, efeito: 'flecha', poder: 7, resumo: 'Ao tocar um herói, atira nele e no mais próximo.' },
   yeti: { nome: 'Yeti', hp: 195, atq: 19, m: 2.8, vel: 1, r: 45, chefe: true, efeito: 'gelo', resumo: 'Cada investida congela um herói.' },
   reisombrio: { nome: 'Rei Sombrio', hp: 235, atq: 20, m: 2.8, vel: 1.1, r: 46, chefe: true, armadura: .2, efeito: 'atravessa', resumo: 'Atravessa a equipe inteira, e a armadura segura parte da pancada.' },
+  caranguejo: { nome: 'Caranguejo', hp: 72, atq: 17, m: 1.7, vel: .9, r: 31, armadura: .4, resumo: 'Casca dura: pancada tira menos. Flecha e explosão passam.' },
+  aguaviva: { nome: 'Água-viva', hp: 46, atq: 10, m: .8, vel: 1.1, r: 27, efeito: 'veneno', resumo: 'O toque queima por 3 rodadas.' },
+  baiacu: { nome: 'Baiacu', hp: 56, atq: 12, m: 1, vel: 1.05, r: 28, efeito: 'explosao', poder: 12, raio: 85, resumo: 'Estufa e explode ao tocar seus heróis.' },
+  kraken: { nome: 'Kraken', hp: 240, atq: 21, m: 3, vel: 1, r: 47, chefe: true, efeito: 'divide', filho: 'aguaviva', resumo: 'Com metade da vida, solta duas águas-vivas.' },
 };
 
 export const OBSTACULOS = {
@@ -66,6 +70,7 @@ export const ARENAS = {
   octogono: [130,14, 270,14, 386,150, 386,480, 290,606, 110,606, 14,480, 14,150],
   cruz: [100,14, 300,14, 300,110, 386,150, 386,260, 320,310, 386,380, 386,606, 14,606, 14,380, 80,310, 14,260, 14,150, 100,110],
   salao: [60,14, 340,14, 386,120, 330,220, 386,330, 386,540, 330,606, 70,606, 14,540, 14,330, 70,220, 14,120],
+  recife: [14,60, 80,14, 320,14, 386,60, 386,260, 340,300, 386,340, 386,606, 14,606, 14,340, 60,300, 14,260],
   torre: [110,14, 290,14, 290,90, 386,90, 386,210, 340,210, 340,330, 386,330, 386,606, 14,606, 14,330, 60,330, 60,210, 14,210, 14,90, 110,90],
 };
 export const POSICOES = [[115,500], [285,500], [200,445], [200,555]];
@@ -76,6 +81,7 @@ export const REGIOES = [
   { id: 'vulcao', nome: 'Serra de Brasa' },
   { id: 'gelo', nome: 'Pico Gelado' },
   { id: 'castelo', nome: 'Castelo Sombrio' },
+  { id: 'recife', nome: 'Recife Afundado' },
 ];
 
 // ini: [tipo, x, y] · obs: [tipo, x, y, raio] · libera: herói ganho na primeira vitória
@@ -108,4 +114,9 @@ export const FASES = [
   f(4, 'Torre do Feiticeiro', 'cruz', [['diabrete',145,60],['xama',255,60],['cavaleiro',200,160],['besteiro',70,200],['besteiro',330,200]], [['mola',200,290,22],['cristal',60,400,20],['cristal',340,400,20]]),
   f(4, 'Sala das Lanças', 'ravina', [['cavaleiro',80,90],['cavaleiro',220,90],['besteiro',140,185],['morcego',225,200],['diabrete',320,215]], [['espinho',135,330,17],['cristal',235,330,22],['espinho',335,330,17]]),
   f(4, 'Trono Sombrio', 'salao', [['reisombrio',200,110],['cavaleiro',120,235],['besteiro',280,235]], [['barril',200,215,17],['pilar',85,345,22],['pilar',315,345,22],['mola',200,325,20]]),
+  f(5, 'Praia das Conchas', 'patio', [['caranguejo',110,130],['caranguejo',290,130],['aguaviva',200,75],['baiacu',200,200]], [['pilar',120,300,22],['pilar',280,300,22]]),
+  f(5, 'Gruta da Maré', 'recife', [['aguaviva',100,120],['aguaviva',300,120],['baiacu',200,80],['caranguejo',200,205]], [['mola',335,200,20],['espinho',115,335,16],['espinho',285,335,16]]),
+  f(5, 'Navio Naufragado', 'cruz', [['caranguejo',150,70],['caranguejo',250,70],['baiacu',70,200],['baiacu',330,200],['aguaviva',200,185]], [['barril',200,280,17],['cristal',120,330,20],['cristal',280,330,20]]),
+  f(5, 'Recife Afiado', 'ravina', [['aguaviva',80,90],['caranguejo',220,90],['baiacu',150,190],['aguaviva',240,205],['caranguejo',320,230]], [['espinho',150,335,17],['cristal',245,320,20],['espinho',335,335,17]]),
+  f(5, 'Trono do Kraken', 'recife', [['kraken',200,110],['aguaviva',90,215],['baiacu',310,215]], [['barril',200,230,17],['pilar',125,335,22],['pilar',275,335,22]]),
 ].map((fase, i) => ({ ...fase, nivel: DIFICULDADE(i) }));

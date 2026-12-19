@@ -6,6 +6,7 @@ const n = await abrir({ w, h });
 const foto = nome => pasta && n.foto(`${pasta}/${nome}.png`);
 const clicar = async s => { const q = await n.js(`(()=>{const e=${s};e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`); await n.tocarEm(q.x, q.y); };
 const texto = t => `[...document.querySelectorAll('button')].find(b=>b.checkVisibility()&&b.textContent.trim().startsWith('${t}'))`;
+const naJanela = t => `[...document.querySelectorAll('#janela button')].find(b=>b.textContent.trim()==='${t}')`;
 const ate = async (cond, seg) => { for (let i = 0; i < seg * 10; i++) { if (await n.js(cond)) return; await espera(100); } assert.fail('demorou: ' + cond); };
 try {
   await clicar(`document.querySelectorAll('.no')[0]`); await clicar(texto('Jogar')); await espera(400);
@@ -72,6 +73,35 @@ try {
   q = await n.js(`jogo.tela.naPagina(3)`); await n.puxar(q.x, q.y, q.x - 25, q.y - 125); await n.toque('touchEnd'); await espera(420); await foto('golpe'); 
   // Voltar do Android: pausa, depois continua
   await espera(300); assert.equal(await n.js(`voltar()`), true); assert.ok(await n.js(`document.querySelector('#janela').open`)); assert.equal(await n.js(`voltar()`), true);
+  // botão de jogar de novo: recomeça a mesma fase do zero
+  await clicar(`document.querySelector('#repetir')`); if (await n.js(`document.querySelector('#janela').open`)) await clicar(texto('Recomeçar'));
+  assert.equal(await n.js(`jogo.tela.arrumando&&jogo.tela.estado.jogadas===0&&document.querySelector('#b-nome').textContent`), '15. Ninho do Dragão');
+  await clicar(`document.querySelector('#pausar')`); await clicar(texto('Sair para a trilha'));
+  // desafios do dia: escolhe o time, vence, ganha o prêmio uma vez só
+  const vencer = async () => {
+    await n.js(`jogo.tela.iniciar();jogo.tela.estado.discos.forEach(d=>{if(d.time)d.hp=1;else d.hp=d.hpMax=900})`);
+    for (let i = 0; i < 25 && !(await n.js(`jogo.tela.estado?.fim`)); i++) {
+      if (!(await n.js(`jogo.tela.minhaVez()`))) { await espera(300); i--; continue; }
+      const t = await n.js(`(()=>{const b=jogo.tela.estado,d=b.discos.find(x=>x.id===jogo.tela.selecionado),m=b.discos.filter(x=>x.vivo&&x.time)[0],p=jogo.tela.naPagina(d.id),a=Math.atan2(m.y-d.y,m.x-d.x);return{...p,ax:p.x+Math.cos(a)*118*p.esc,ay:p.y+Math.sin(a)*118*p.esc}})()`);
+      await n.puxar(t.x, t.y, t.ax, t.ay); await n.toque('touchEnd'); await espera(300);
+    }
+    await ate(`document.querySelector('#janela').open`, 10);
+  };
+  await clicar(`document.querySelector('[data-aba=desafios]')`); await espera(200); await foto('desafios');
+  assert.equal(await n.js(`document.querySelectorAll('.desafio').length`), 3);
+  const premio = await n.js(`jogo.desafios()[0].premio`), ouro0 = await n.js(`JSON.parse(localStorage['peteleco-v1']).ouro`);
+  await clicar(texto('Escolher o time')); await foto('escolha');
+  assert.match(await n.js(`document.querySelector('.escolha').nextElementSibling.textContent`), /4 de 4/);
+  await clicar(`document.querySelector('.escolha button[aria-pressed=true]')`); assert.equal(await n.js(`${naJanela('Jogar o desafio')}.disabled`), true);
+  await clicar(`document.querySelector('.escolha button[aria-pressed=false]')`); assert.equal(await n.js(`${naJanela('Jogar o desafio')}.disabled`), false);
+  await clicar(naJanela('Jogar o desafio')); assert.match(await n.js(`document.querySelector('#b-nome').textContent`), /^(Patrulha|Emboscada|Cerco) /);
+  await vencer(); await foto('desafio-vencido');
+  assert.equal(await n.js(`document.querySelector('#j-titulo').textContent`), 'Desafio vencido!');
+  assert.equal(await n.js(`JSON.parse(localStorage['peteleco-v1']).ouro`), ouro0 + premio);
+  await clicar(texto('Jogar de novo')); await vencer();
+  assert.match(await n.js(`document.querySelector('#j-corpo').textContent`), /já foi recebido/);
+  assert.equal(await n.js(`JSON.parse(localStorage['peteleco-v1']).ouro`), ouro0 + premio);
+  await clicar(texto('Voltar aos desafios')); assert.equal(await n.js(`document.querySelector('#desafios').hidden`), false);
   assert.ok(await n.js(`document.documentElement.scrollWidth<=innerWidth`));
   assert.deepEqual(n.erros, []);
   console.log('tela: tudo certo');

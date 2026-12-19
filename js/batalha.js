@@ -43,7 +43,7 @@ export function disponiveis(b, time = b.vez) {
 
 // ---------- antes da luta: o jogador arruma os heróis na faixa de baixo ----------
 export const ZONA = 370; // os heróis ficam inteiros abaixo desta linha
-const cabe = (pol, x, y, r) => {
+export const cabe = (pol, x, y, r) => {
   let dentro = false, perto = 1e9;
   for (let i = 0, j = pol.length - 2; i < pol.length; j = i, i += 2) {
     const ax = pol[i], ay = pol[i + 1], bx = pol[j], by = pol[j + 1], ex = bx - ax, ey = by - ay;
@@ -60,6 +60,27 @@ export function lugarLivre(b, d, x, y, folga = 0) {
   const encosta = o => o !== d && o.vivo && Math.hypot(o.x - x, o.y - y) < o.r + r + 2;
   return !b.discos.some(encosta) && !b.obs.some(encosta);
 }
+// Um disco de raio r consegue sair de "de" e encostar em cada alvo, desviando dos obstáculos?
+// (os outros discos se mexem, então não contam). Evita fase com barreira que ninguém atravessa.
+export function alcanca(pol, obs, de, alvos, r = 33, passo = 8) {
+  const fixos = obs.filter(([t]) => t !== 'cristal' && t !== 'barril'); // cristal e barril quebram na primeira batida
+  const livre = (x, y) => cabe(pol, x, y, r) && fixos.every(([, ox, oy, or]) => Math.hypot(ox - x, oy - y) >= or + r);
+  const chave = (i, j) => i * 1000 + j, visto = new Set(), fila = [];
+  const i0 = Math.round(de[0] / passo), j0 = Math.round(de[1] / passo);
+  if (!livre(i0 * passo, j0 * passo)) return false;
+  fila.push([i0, j0]); visto.add(chave(i0, j0));
+  const faltam = new Set(alvos.map((_, k) => k));
+  while (fila.length && faltam.size) {
+    const [i, j] = fila.pop(), x = i * passo, y = j * passo;
+    for (const k of faltam) { const [ax, ay, ar] = alvos[k]; if (Math.hypot(ax - x, ay - y) <= ar + r + passo) faltam.delete(k); }
+    for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ni = i + a, nj = j + c;
+      if (!visto.has(chave(ni, nj)) && livre(ni * passo, nj * passo)) { visto.add(chave(ni, nj)); fila.push([ni, nj]); }
+    }
+  }
+  return !faltam.size;
+}
+
 // Leva o herói até o ponto pedido ou, se ele estiver ocupado, até onde der no caminho.
 export function posicionar(b, id, x, y) {
   const d = b.discos.find(o => o.id === id);
@@ -136,7 +157,7 @@ function ferir(b, d, q, modo, atraso = 0) {
     if (d.efeito === 'divide' && !d.usos && d.hp < d.hpMax / 2) {
       d.usos = 1;
       for (const l of [-1, 1]) {
-        const g = disco(b, 'gosma', MONSTRO, d.x + l * 12, d.y + 6, b.nivel);
+        const g = disco(b, INIMIGOS[d.tipo]?.filho || 'gosma', MONSTRO, d.x + l * 12, d.y + 6, b.nivel);
         g.vx = l * 260; g.vy = 60;
       }
       avisar(b, 'divide', { id: d.id, x: d.x, y: d.y });

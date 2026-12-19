@@ -187,6 +187,35 @@ const RETRATOS = {
     olhos(c, { y: -10, d: 27, r: 13, iris: '#24161c', bravo: 1.5, branco: '#ffe14d' }); traco(c, T, 5, 'M-24 54Q0 64 24 54'); p(c, '#fff', 'M-20 54L-15 67L-9 58ZM20 54L15 67L9 58Z', 3);
     p(c, '#ffb12e', 'M-10-52L0-76L10-52L4-34L-4-34Z', 4);
   },
+  caranguejo(c) {
+    traco(c, T, 9, 'M-56 30L-86 42M-54 46L-80 68M56 30L86 42M54 46L80 68'); traco(c, '#c43a22', 5, 'M-56 30L-86 42M-54 46L-80 68M56 30L86 42M54 46L80 68');
+    p(c, '#e0532d', 'M-52-6C-92-18-100-60-74-80L-62-52L-48-72C-32-50-34-22-52-6Z'); p(c, '#e0532d', 'M52-6C92-18 100-60 74-80L62-52L48-72C32-50 34-22 52-6Z');
+    traco(c, T, 7, 'M-16-36L-22-62M16-36L22-62');
+    p(c, '#ef6a3c', 'M-64 14C-66-30-32-44 0-44C32-44 66-30 64 14C62 48 32 66 0 66C-32 66-62 48-64 14Z');
+    for (const [x, y, r] of [[-34, 0, 7], [30, -8, 6], [-10, 40, 5], [40, 30, 6]]) bola(c, '#ffb08a', x, y, r);
+    olhos(c, { y: -66, d: 22, r: 11, iris: '#24161c', bravo: .5 }); p(c, '#7a1d12', 'M-18 20Q0 30 18 20Q12 36 0 36Q-12 36-18 20Z', 4);
+  },
+  aguaviva(c) {
+    const t = 'M-40 20C-50 44-30 60-44 86M-16 24C-24 50-6 64-18 92M8 24C2 50 20 66 10 94M32 20C26 46 46 60 36 88';
+    traco(c, T, 12, t); traco(c, '#c46bd8', 7, t); traco(c, '#f2b6f7', 2.5, 'M-42 26C-50 44-34 56-46 80M10 28C4 50 20 64 12 88');
+    p(c, '#e48ee8', 'M-66 16C-70-48-32-78 0-78C32-78 70-48 66 16C48 4 34 22 16 10C2 24-14 24-30 10C-44 22-56 6-66 16Z');
+    bola(c, 'rgba(255,255,255,.55)', -30, -46, 14, 9); bola(c, 'rgba(255,255,255,.4)', 36, -40, 6, 4);
+    olhos(c, { y: -18, d: 20, r: 10, bravo: null, iris: '#5a1e6e' }); sorriso(c, 6, 9);
+  },
+  baiacu(c) {
+    for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 + .2, s = Math.sin(a), co = Math.cos(a); p(c, '#efe1ad', `M${co * 50 - s * 9} ${s * 50 + co * 9}L${co * 80} ${s * 80}L${co * 50 + s * 9} ${s * 50 - co * 9}Z`, 3); }
+    p(c, '#ff9a3c', 'M56 0L88-22L84 24Z', 4); bola(c, '#f2c84b', 0, 2, 58, 56, 5); bola(c, '#fff2c4', 0, 28, 40, 22);
+    for (const [x, y] of [[-30, -30], [-8, -40], [16, -34], [36, -18], [-40, -6]]) bola(c, '#c9952a', x, y, 4.5);
+    olhos(c, { y: -6, d: 22, r: 13, iris: '#2a4a5a', bravo: .7 }); bola(c, '#c94a2f', 0, 30, 10, 8, 3.5); bola(c, '#5a1a12', 0, 31, 5, 4);
+  },
+  kraken(c) {
+    const t = 'M-44 26C-76 46-84 78-60 98M-16 36C-28 64-18 84-34 102M16 36C28 64 18 84 34 102M44 26C76 46 84 78 60 98';
+    traco(c, T, 24, t); traco(c, '#9a3a8c', 16, t); for (const [x, y] of [[-70, 66], [-26, 74], [26, 74], [70, 66], [-62, 86], [62, 86]]) bola(c, '#f0a6dc', x, y, 4);
+    p(c, '#a8439a', 'M-56 14C-64-56-28-92 0-92C28-92 64-56 56 14C52 34 30 44 0 44C-30 44-52 34-56 14Z');
+    for (const [x, y, r] of [[-30, -62, 7], [24, -70, 5], [40, -40, 8], [-44, -30, 5]]) bola(c, '#cf6ec0', x, y, r);
+    olhos(c, { y: -12, d: 25, r: 14, iris: '#24161c', bravo: 1.5, branco: '#ffe24d' }); traco(c, T, 6, 'M-20 24Q0 16 20 24');
+    p(c, '#f3c22e', 'M-34-80L-44-110L-18-94L0-118L18-94L44-110L34-80C12-88-12-88-34-80Z', 4);
+  },
   lobo(c) {
     p(c, '#c4d6e6', 'M-58 100C-74 50-66 10-44-14L44-14C66 10 74 50 58 100Z');
     p(c, '#6f8ba6', 'M-44-18L-54-84L-14-52C-5-55 5-55 14-52L54-84L44-18C62 6 48 34 24 44L0 74L-24 44C-48 34-62 6-44-18Z');
@@ -231,7 +260,8 @@ const RETRATOS = {
 // fundo do retrato de cada monstro
 const FUNDO = { gosma: '#23452a', goblin: '#5a3c22', orc: '#6b2d22', morcego: '#d5a13f', aranha: '#b7b24a', esqueleto: '#3b3f63',
   xama: '#31554d', golem: '#593222', diabrete: '#3a2140', reigosma: '#35255c', rainha: '#22243f', dragao: '#2b1c33',
-  lobo: '#27496e', boneco: '#3f7fae', cavaleiro: '#4a2433', besteiro: '#5a4630', yeti: '#1f3f66', reisombrio: '#4b1f4f' };
+  lobo: '#27496e', boneco: '#3f7fae', cavaleiro: '#4a2433', besteiro: '#5a4630', yeti: '#1f3f66', reisombrio: '#4b1f4f',
+  caranguejo: '#1f5f7a', aguaviva: '#1d3f6e', baiacu: '#2f7f86', kraken: '#12304f' };
 
 export const ARO = { r: 89, w: 11 };
 const METAL = { heroi: ['#d9ff9a', '#5fdc42', '#1f7a34'], monstro: ['#ffb19a', '#ea3038', '#7a0f2c'] };
@@ -297,6 +327,7 @@ const CORES = [
   { fora: '#4a231f', fora2: '#38181a', tufo: '#e0632a', chao: '#c99672', chao2: '#b8815d', pedra: '#54474d', pedra2: '#857479', sombra: '#271a1e' },
   { fora: '#6f9dc0', fora2: '#557fa6', tufo: '#d9eef9', chao: '#cfe3ee', chao2: '#aecbdd', pedra: '#7fa6c2', pedra2: '#dff1fb', sombra: '#456884' },
   { fora: '#33244a', fora2: '#241838', tufo: '#6b4a93', chao: '#9a90a8', chao2: '#857a96', pedra: '#564a68', pedra2: '#8b7ba3', sombra: '#231a30' },
+  { fora: '#1f7a94', fora2: '#17627a', tufo: '#5fd0d8', chao: '#f0dcb0', chao2: '#e0c690', pedra: '#6f98a6', pedra2: '#c6e0e6', sombra: '#36586a' },
 ];
 const sorteio = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 const contorno = pol => { const q = new Path2D(); for (let i = 0; i < pol.length; i += 2) q.lineTo(pol[i], pol[i + 1]); q.closePath(); return q; };
@@ -316,6 +347,7 @@ export function cenario(c, regiao, pol, area, semente) {
     if (regiao === 0 && r() < .1) { for (let i = 0; i < 5; i++) bola(c, '#fff3d6', x + Math.cos(i * 1.257) * 3.4, yy + Math.sin(i * 1.257) * 3.4, 2.3); bola(c, '#f1b52c', x, yy, 2); }
     if (regiao === 2 && r() < .12) bola(c, '#ff8a34', x, yy, 1.8);
     if (regiao === 3 && r() < .5) bola(c, '#f4fbff', x - 3, yy - t * .5, t * .6, t * .34);
+    if (regiao === 5 && r() < .2) { bola(c, 'rgba(225,250,255,.6)', x + 5, yy - t * .9, 2.8); bola(c, 'rgba(225,250,255,.45)', x + 1, yy - t * 1.4, 1.8); }
     if (regiao === 4 && r() < .08) { bola(c, 'rgba(190,90,255,.3)', x, yy, 5); bola(c, '#d79bff', x, yy, 2); }
   }
   // muro projeta sombra para fora
@@ -340,6 +372,12 @@ export function cenario(c, regiao, pol, area, semente) {
   if (regiao === 3) for (let i = 0; i < 9; i++) { // rachaduras e riscos no gelo
     const x = 30 + r() * 330, y = 40 + r() * 530, d = `M${x} ${y}l${14 + r() * 16} ${8 + r() * 8}l${6 + r() * 10} ${16 + r() * 12}M${x + 18} ${y + 10}l${14 + r() * 8}-9`;
     if (i < 5) { traco(c, 'rgba(70,120,160,.5)', 3.2, d); traco(c, 'rgba(255,255,255,.75)', 1.3, d); } else traco(c, 'rgba(255,255,255,.6)', 2.4, `M${x} ${y}l${24 + r() * 30}-${12 + r() * 14}`);
+  }
+  if (regiao === 5) for (let i = 0; i < 10; i++) { // ondinhas de luz, conchas e estrelas-do-mar
+    const x = 20 + r() * 360, y = 30 + r() * 560;
+    if (i < 5) traco(c, 'rgba(255,255,255,.4)', 2.2, `M${x} ${y}q10-6 20 0t20 0`);
+    else if (i < 8) { let d = ''; for (let j = 0; j < 10; j++) { const a = j * Math.PI / 5 - Math.PI / 2, v = j % 2 ? 3 : 8; d += `${j ? 'L' : 'M'}${(x + Math.cos(a) * v).toFixed(1)} ${(y + Math.sin(a) * v).toFixed(1)}`; } p(c, '#f08a5d', d + 'Z', 1.4); }
+    else { bola(c, '#f7e6cf', x, y, 6, 5, 1.4); traco(c, '#c99a74', 1.2, `M${x} ${y - 4}V${y + 4}M${x - 3} ${y - 3}L${x - 3} ${y + 4}M${x + 3} ${y - 3}L${x + 3} ${y + 4}`); }
   }
   // poça de luz no meio, penumbra nos cantos e sombra do muro de cima e da esquerda
   let g = c.createRadialGradient(170, 250, 40, 200, 310, 380); g.addColorStop(0, 'rgba(255,248,208,.36)'); g.addColorStop(.45, 'rgba(255,248,208,0)'); g.addColorStop(1, 'rgba(48,12,62,.5)');
@@ -397,6 +435,7 @@ function pintarObstaculo(c, tipo, r, regiao) {
       bola(c, k.sombra, 0, -r * .06, r * .4, r * .36); p(c, k.sombra, `M${-r * .2} ${r * .2}h${r * .4}v${r * .22}h${-r * .4}Z`, 0);
       bola(c, k.pedra2, -r * .16, -r * .04, r * .11, r * .13); bola(c, k.pedra2, r * .16, -r * .04, r * .11, r * .13);
     } else if (regiao === 3) { bola(c, '#f6fcff', 0, -r * .06, r * .62, r * .56, 1.3); bola(c, '#cfe6f3', r * .12, r * .12, r * .34, r * .26);
+    } else if (regiao === 5) { bola(c, '#ff8f9a', 0, 0, r * .6, r * .56, 1.3); for (const [a, b] of [[-.25, -.2], [.2, -.24], [.05, .2], [-.22, .16], [.28, .12]]) bola(c, '#ffd1d5', a * r, b * r, r * .1);
     } else if (regiao === 4) { p(c, '#8d2bb8', `M0 ${-r * .5}L${r * .4} 0L0 ${r * .46}L${-r * .4} 0Z`, 1.4); p(c, '#dd9bff', `M0 ${-r * .4}L${-r * .28} 0L0 ${r * .04}Z`, 0);
     } else { const d = `M${-r * .45} ${-r * .25}l${r * .35} ${r * .2}l${r * .08} ${r * .4}l${r * .4} ${r * .1}`; traco(c, 'rgba(255,120,30,.35)', 9, d); traco(c, '#ff7a1e', 4, d); traco(c, '#ffe08a', 1.6, d); }
   } else if (tipo === 'mola') {
@@ -461,4 +500,6 @@ const ENFEITE = [
    `${chao}<path d="M-22 4L-18-18L-9-4L-4-44L8-6L16-26L22 4Z" fill="#7cc6ea" ${L}/><path d="M-4-42L7-5L5 3H-3Z" fill="#3f86b8"/><path d="M-5-34L-8-2L-12 2L-9-4ZM-18-13L-19 1L-15-2ZM15-21L11 2L9-4Z" fill="#e9fbff"/><path d="M-26 5Q-18-5-8 1Q2-6 12 1Q20-4 26 5Z" fill="#f4fbff"/>`],
   [`${chao}<path d="M-15 4V-36H15V4Z" fill="#6d5f86" ${L}/><path d="M14 3V-35H4V3Z" fill="#43355c"/><path d="M-19-34L0-60L19-34Z" fill="#8d2b4a" ${L}/><path d="M1-57L17-35H6Z" fill="#5d1833"/><path d="M-5-10V-20Q0-27 5-20V-10Z" fill="#ffd35c" ${L}/><path d="M-13 1V-32H-10V1Z" fill="#a597c2"/>`,
    `${chao}<path d="M-3 4V-34H3V4Z" fill="#5a3a2a" ${L}/><path d="M-10-34H10L6-24H-6Z" fill="#8b7ba3" ${L}/><path d="M0-60C12-48 9-36 0-35C-9-36-12-46-5-50C-4-46-1-48 0-60Z" fill="#a63be0" ${L}/><path d="M0-50C6-44 4-38 0-37C-4-38-5-42-1-44Z" fill="#f0b8ff"/>`],
+  [`${chao}<path d="M-3 4L-4-20L-18-34M-4-20L2-40L-2-56M0-24L14-38L16-50" fill="none" stroke="${T}" stroke-width="11" stroke-linecap="round"/><path d="M-3 4L-4-20L-18-34M-4-20L2-40L-2-56M0-24L14-38L16-50" fill="none" stroke="#ff7f8a" stroke-width="6" stroke-linecap="round"/><path d="M-6 2L-6-20L-17-31M0-38L-3-54" fill="none" stroke="#ffc6ca" stroke-width="2" stroke-linecap="round"/>`,
+   `${chao}<path d="M-22 4C-24-16-10-30 0-30C10-30 24-16 22 4Z" fill="#f6e0c2" ${L}/><path d="M0-28V2M-10-25L-12 2M10-25L12 2M-18-14L-20 2M18-14L20 2" fill="none" stroke="#c99a74" stroke-width="2.5" stroke-linecap="round"/><path d="M-26 5Q-14-2 0 3Q14-2 26 5Z" fill="#e9d29a"/>`],
 ];
