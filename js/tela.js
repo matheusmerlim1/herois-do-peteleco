@@ -5,6 +5,7 @@ import { DT, rapidez } from './fisica.js';
 import { pensar } from './ia.js';
 import { disco, sombra, ARO, cenario, obstaculo, esquecer } from './arte.js';
 import { tocar, vibrar } from './som.js';
+import { gemasDoMonstro } from './tesouro.js';
 
 const PUXAO = 115, MINIMO = .14; // arrasto para força total; abaixo do mínimo, cancela
 const TINTA = '#24161c', LETRA = "'Lilita One', sans-serif";
@@ -12,6 +13,7 @@ const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
   const c = canvas.getContext('2d');
+  let gemas = 0; // soltas pelos monstros nesta luta (só ficam com a vitória)
   let b = null, regiao = 0, ia = {}, fundo = null, pintado = '', esc = 1, ox = 0, oy = 0, dpr = 1, rodando = false, laco = 0, pausado = false;
   let sel = 0, mira = null, puxo = null, cpu = null, sobra = 0, trava = 0, trauma = 0, fortes = true, final = null, agora = 0, fimEm = 0, semente = 1, guia = false;
   let pega = null, fx = [], fila = [], vista = new Map(), rastro = [], pulos = new Map();
@@ -44,8 +46,8 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
   addEventListener('imagens-perdidas', refazer);
 
   function comecar(fase, indice, equipe, niveis, op) {
-    b = criarBatalha(fase, equipe, niveis); regiao = fase.regiao; ia = op.ia; semente = indice + 1; guia = op.guia;
-    fx = []; fila = []; rastro = []; vista = new Map(); pulos = new Map(); cpu = null; mira = puxo = null;
+    b = criarBatalha(fase, equipe, niveis, op.alvos || [], op.extras || {}); regiao = fase.regiao; ia = op.ia; semente = indice + 1; guia = op.guia;
+    gemas = 0; fx = []; fila = []; rastro = []; vista = new Map(); pulos = new Map(); cpu = null; mira = puxo = null;
     fimEm = trava = trauma = sobra = 0; final = null; pausado = false; pega = null; sel = disponiveis(b)[0].id;
     if (op.arrumar) { b.fase = 'posicionar'; arrumar(b, op.formacao); }
     medir(); aoMudar();
@@ -152,9 +154,11 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     if (e.t === 'veneno') { texto(e.x, e.y + 22, 'Veneno', '#b6f06a', 18); tocar('veneno'); }
     if (e.t === 'levanta') { anel(e.x, e.y, 50, '#d9b8ff'); texto(e.x, e.y, 'Levantou!', '#e3ccff', 18); tocar('levanta'); ver(e.id).some = 0; aoMudar(); }
     if (e.t === 'divide') { poeira(e.x, e.y, 18, '#8fe05a', 260); texto(e.x, e.y, 'Dividiu!', '#b9ec8c', 20); }
-    if (e.t === 'morte') { const d = doDisco(e.id); ver(e.id).some = .35; poeira(d.x, d.y, 18, d.time ? '#ff9d7a' : '#ffe9a9', 280); tocar('morte'); tremer(.3); if (!vivos(b, d.time).length) { final = { x: d.x, y: d.y, t: 1 }; trava = .13; tremer(.5); } aoMudar(); }
+    if (e.t === 'morte') { const d = doDisco(e.id); if (d.time !== HEROI) { const g = gemasDoMonstro(d.chefe); if (g) { gemas += g; fx.push({ t: 'gema', x: d.x, y: d.y, n: g, vida: 1.1, d: 1.1 }); tocar('cura', .6); } } ver(e.id).some = .35; poeira(d.x, d.y, 18, d.time ? '#ff9d7a' : '#ffe9a9', 280); tocar('morte'); tremer(.3); if (!vivos(b, d.time).length) { final = { x: d.x, y: d.y, t: 1 }; trava = .13; tremer(.5); } aoMudar(); }
     if (e.t === 'parede' || e.t === 'toque') { tocar(e.t, f); poeira(e.x, e.y, 3, '#fff3d6', 90); const l = doDisco(b.lancado); if (Math.hypot(l.x - e.x, l.y - e.y) < l.r * 2) amassar(l.id, Math.atan2(l.vy, l.vx), f); }
     if (e.t === 'cristal') { poeira(e.x, e.y, 20, '#c9f2ff', 260); anel(e.x, e.y, 36, '#c9f2ff'); tremer(.18); tocar('gelo'); vibrar(15); }
+    if (e.t === 'alvo') { anel(e.x, e.y, 34, '#ffe066'); poeira(e.x, e.y, 12, '#ffe066', 200); texto(e.x, e.y - 10, `${e.n}/${e.de}`, '#ffe066', 24); tocar('cura'); vibrar(15); aoMudar(); }
+    if (e.t === 'alvosVoltam') { for (const a of b.alvos) anel(a.x, a.y, 30, '#fff3c4'); aoDizer('As marcas voltaram: pegue todas na mesma jogada.'); }
     if (e.t === 'mola') { tocar('mola'); pulos.set(`${e.ox},${e.oy}`, .25); }
     if (e.t === 'perdeu') aoDizer(e.time ? 'Os monstros estão congelados. Jogue de novo!' : 'Sua equipe perdeu a vez.');
     if (e.t === 'vez') {
@@ -300,6 +304,7 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     }
     for (const o of b.obs) if (o.vivo) obstaculo(c, o, regiao, pulos.get(`${o.x},${o.y}`) || 0, e);
     if (arrumando()) zonaDeArrumar();
+    for (const a of b.alvos) if (!a.pego) desenharAlvo(a);
     const l = doDisco(b.lancado);
     if (l && rastro.length > 2) {
       c.lineCap = 'round';
@@ -313,6 +318,17 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     for (const d of b.discos) desenharDisco(d, dt);
     if (guia && minhaVez() && !mira) desenharGuia(meu);
     for (const f of fx) desenharEfeito(f);
+  }
+  // marca da meta: estrela dourada girando no chão
+  function desenharAlvo(a) {
+    const g = calmo() ? 0 : agora * 1.6, p = 1 + (calmo() ? 0 : .08 * Math.sin(agora * 4));
+    c.save(); c.translate(a.x, a.y); c.scale(p, p);
+    c.globalAlpha = .45; c.fillStyle = '#1a0820'; c.beginPath(); c.ellipse(2, 5, 19, 8, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+    c.lineWidth = 4; c.strokeStyle = TINTA; c.fillStyle = 'rgba(255,224,102,.28)'; circ(0, 0, 19); c.fill(); c.stroke();
+    c.setLineDash([5, 5]); c.lineDashOffset = -g * 6; c.lineWidth = 2.5; c.strokeStyle = '#fff3c4'; circ(0, 0, 19); c.stroke(); c.setLineDash([]);
+    c.rotate(g * .5); c.beginPath();
+    for (let k = 0; k < 10; k++) { const q = k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? 5.5 : 12; c.lineTo(Math.cos(q) * rr, Math.sin(q) * rr); }
+    c.closePath(); c.fillStyle = '#ffd23c'; c.fill(); c.lineWidth = 3; c.strokeStyle = TINTA; c.lineJoin = 'round'; c.stroke(); c.restore();
   }
   function desenharGuia(d) {
     const f = calmo() ? 1 : Math.min(1, (agora % 2) / 1.2), x = d.x + 14 * f, y = d.y - 95 * f;
@@ -333,6 +349,15 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
       c.strokeStyle = TINTA; c.lineWidth = 7; c.beginPath(); c.moveTo(-26, 0); c.lineTo(6, 0); c.stroke(); c.strokeStyle = '#ffe9a9'; c.lineWidth = 3.5; c.stroke();
       c.beginPath(); c.moveTo(16, 0); c.lineTo(2, -7); c.lineTo(2, 7); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = TINTA; c.stroke(); c.restore();
     }
+    if (f.t === 'gema') { // gema subindo de onde o monstro caiu
+      const y = f.y - 20 - (1 - q) * 46, s = q > .85 ? 1 + (q - .85) * 3 : 1;
+      c.save(); c.globalAlpha = Math.min(1, q * 2.5); c.translate(f.x - (f.n > 1 ? 14 : 0), y); c.scale(s, s); c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(-10, -11); c.lineTo(10, -11); c.lineTo(18, -1); c.lineTo(0, 19); c.lineTo(-18, -1); c.closePath();
+      c.fillStyle = '#a54be8'; c.fill(); c.lineWidth = 3.5; c.strokeStyle = TINTA; c.stroke();
+      c.beginPath(); c.moveTo(-18, -1); c.lineTo(18, -1); c.moveTo(-6, -1); c.lineTo(0, 19); c.lineTo(6, -1); c.strokeStyle = '#e7c4ff'; c.lineWidth = 1.6; c.stroke();
+      c.fillStyle = '#f6e8ff'; c.beginPath(); c.moveTo(-9, -8); c.lineTo(-5, -2); c.lineTo(-13, -2); c.fill(); c.restore();
+      if (f.n > 1) escrever(`+${f.n}`, f.x + 18, y + 2, 24, '#e7c4ff', Math.min(1, q * 2.5));
+    }
     if (f.t === 'nome') escrever(f.s, LARGURA / 2, 235, Math.min(44, 620 / f.s.length) * (q > .85 ? 1 + (q - .85) * 4 : 1), '#ffd23c', Math.min(1, q * 3));
     if (f.t === 'combo' && f === fx.findLast(x => x.t === 'combo')) escrever(`Combo ${f.n}×`, LARGURA / 2, 300, Math.min(64, 34 + f.n * 4) * (q > .85 ? 1 + (q - .85) * 3 : 1), f.n > 4 ? '#ff9d2e' : '#ffe066', Math.min(1, q * 3));
     c.globalAlpha = 1;
@@ -341,7 +366,7 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
   return {
     armar() { if (pausado || !b || !armar(b)) return false; mira = null; tocar(b.armado ? 'furia' : 'clique'); aoMudar(); return true; },
     iniciar() { if (!b || pausado || !iniciar(b)) return false; pega = null; tocar('lancar', .5); aoMudar(); return true; },
-    get arrumando() { return arrumando(); }, get formacao() { return vivos(b, HEROI).map(d => [Math.round(d.x), Math.round(d.y)]); },
+    get arrumando() { return arrumando(); }, get gemas() { return gemas; }, get formacao() { return vivos(b, HEROI).map(d => [Math.round(d.x), Math.round(d.y)]); },
     comecar, escolherHeroi, efeitos(v) { fortes = v; }, pausar(v) { pausado = v; mira = puxo = null; }, parar() { rodando = false; b = null; canvas.width = canvas.height = 0; if (fundo) fundo.width = fundo.height = 0; pintado = ''; }, // devolve a memória do campo à trilha
     get estado() { return b; }, get selecionado() { return sel; }, minhaVez,
     // posição de um disco na página, em px (usada nos testes de toque)

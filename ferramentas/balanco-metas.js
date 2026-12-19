@@ -5,7 +5,7 @@ import { FASES } from '../js/dados.js';
 import { criarBatalha, passo, lancar, armar, HEROI } from '../js/batalha.js';
 import { escolher } from '../js/ia.js';
 import { iaDaFase, novo, premiar, treinar } from '../js/progresso.js';
-import { metasDaFase, conferir } from '../js/metas.js';
+import { metasDaFase, conferir, alvosDaFase } from '../js/metas.js';
 const N = +process.argv[2] || 10, [de, ate] = (process.argv[3] || `1-${FASES.length}`).split('-').map(Number);
 let s = +process.argv[4] || 12345; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 const p = novo(); // evolui como na ferramenta de balanço: ganha a fase, treina, segue
@@ -15,9 +15,9 @@ FASES.forEach((f, i) => {
     const ms = metasDaFase(i);
     let linha = `${String(i + 1).padStart(2)} ${f.nome.padEnd(20)}`;
     for (const [quem, jogador] of [['casual', { amostras: 5, erro: .12 }], ['bom', { amostras: 14, erro: .05 }]]) {
-      let v = 0; const cont = [0, 0, 0];
+      let v = 0; const cont = ms.map(() => 0);
       for (let k = 0; k < N; k++) {
-        const b = criarBatalha(f, p.equipe, p.niveis);
+        const b = criarBatalha(f, p.equipe, p.niveis, alvosDaFase(i, rnd() * 4294967296));
         while (!b.fim && b.jogadas < 120) {
           if (b.vez === HEROI && !b.armado) armar(b);
           const j = escolher(b, b.vez === HEROI ? { ...jogador, sorteio: rnd } : { ...iaDaFase(i), sorteio: rnd });

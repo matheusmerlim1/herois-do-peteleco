@@ -21,6 +21,28 @@ section:focus,#j-titulo:focus{outline:none;box-shadow:none}
 #topo:has(#baixar){padding-right:58px}
 #ouro{display:flex;align-items:center;gap:7px;padding:4px 12px 4px 6px;border-radius:99px;background:var(--tinta);font-size:18px}
 #ouro b{font-weight:400}
+#ouro .ic-gema{margin-left:6px;display:flex}
+/* baús e equipamento */
+#baus{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 24px}
+.bau-card{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 10px;border:3px solid var(--tinta);border-radius:14px;background:var(--palha);text-align:center}
+.bau-card.b1{background:#dfeaf3}.bau-card.b2{background:#eadcf5}
+.bau-card h3{font-size:16px;margin:0;line-height:1.1}
+.bau-card .preco{display:flex;align-items:center;gap:2px;font:400 17px 'Lilita One',sans-serif;margin:0 0 4px}
+.bau-card .arte{height:70px;display:grid;place-items:end center}
+.equip{list-style:none;padding:0;margin:6px 0 2px;display:grid;gap:4px}
+.equip li{display:flex;align-items:center;gap:8px;font-size:15px;line-height:1.2}
+.equip svg{flex:none}
+.abrindo{display:grid;place-items:center;margin:4px 0}
+.abrindo:not(.aberto) svg{animation:balanca .3s ease-in-out infinite alternate}
+.abrindo.aberto svg{animation:carimbo .45s cubic-bezier(.16,1,.3,1)}
+@keyframes balanca{from{transform:rotate(-5deg)}to{transform:rotate(5deg) translateY(-3px)}}
+.premio-bau{text-align:center}
+.premio-bau .ganho{font-size:20px;margin:4px 0 8px}
+.item{display:flex;align-items:center;gap:12px;text-align:left;padding:10px;border-radius:12px;border:3px solid var(--tinta);background:#fff8e6;margin-bottom:10px}
+.item.r2{background:#e3f1ff}.item.r3{background:#f3e4ff}
+.item p{margin:0 0 2px;font-size:16px;line-height:1.25}
+.resultado .gemas,.gemas{display:flex;align-items:center;justify-content:center;gap:4px}
+@media (prefers-reduced-motion:reduce){.abrindo svg{animation:none!important}}
 .moeda{display:inline-block;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle,#ffe9a9 34%,var(--ouro) 38%);border:2px solid #8a5a12;vertical-align:-4px}
 #topo:has(#baixar){flex-wrap:wrap}
 #baixar{flex:1 0 100%;display:flex;align-items:center;justify-content:center;min-height:44px;border:3px solid var(--tinta);border-radius:12px;background:linear-gradient(#ffe08a,#eeb231);box-shadow:inset 0 2px 0 #fff6cf,0 4px 0 var(--tinta);color:var(--tinta);font:400 18px 'Lilita One',sans-serif;text-decoration:none}
@@ -182,5 +204,6 @@ dialog h2{font-size:26px;line-height:1.1;margin-bottom:8px}
 .trocas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 .trocas button{padding:6px 2px;border:3px solid var(--tinta);border-radius:12px;background:var(--palha);font-weight:800;font-size:15px}
 .trocas canvas{width:100%;max-width:70px;display:block;margin:auto}
-@media (max-width:350px){#cartas button{grid-template-columns:1fr;justify-items:center;text-align:center}#cartas canvas{grid-row:auto}#topo h1{font-size:20px}.ficha{grid-template-columns:96px 1fr}.ficha>canvas{width:96px}}
+@media (max-width:350px){#cartas button{grid-template-columns:1fr;justify-items:center;text-align:center}#cartas canvas{grid-row:auto}.ficha{grid-template-columns:96px 1fr}.ficha>canvas{width:96px}}
+@media (max-width:400px){#topo{gap:6px;padding-left:12px;padding-right:12px}#topo h1{font-size:18px}#ouro{font-size:16px;gap:4px;padding:4px 9px 4px 5px}#ouro .moeda{width:17px;height:17px}#ouro .ic-gema{margin-left:2px}#ouro .ic-gema svg{width:17px;height:17px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}

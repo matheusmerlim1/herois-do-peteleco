@@ -7,11 +7,11 @@ export const HEROI = 0, MONSTRO = 1, CHEIA = 100; // CHEIA: energia para usar o 
 const CRESCE = .12;
 export const atributo = (base, nivel) => Math.round(base * (1 + CRESCE * (nivel - 1)));
 
-function disco(b, tipo, time, x, y, nivel) {
+function disco(b, tipo, time, x, y, nivel, extra = null) { // extra: bônus do equipamento { atq, hp }
   const base = time === HEROI ? HEROIS[tipo] : INIMIGOS[tipo];
-  const hp = atributo(base.hp, nivel);
+  const hp = Math.round(atributo(base.hp, nivel) * (1 + (extra?.hp || 0)));
   const d = { id: b.proxId++, tipo, time, x, y, vx: 0, vy: 0, r: base.r, m: base.m, vel: base.vel,
-    hp, hpMax: hp, atq: atributo(base.atq, nivel), efeito: base.efeito || '',
+    hp, hpMax: hp, atq: Math.round(atributo(base.atq, nivel) * (1 + (extra?.atq || 0))), efeito: base.efeito || '',
     poder: base.efeito === 'furia' ? base.poder : atributo(base.poder || 0, nivel), raio: base.raio || 0,
     armadura: base.armadura || 0, chefe: !!base.chefe, vivo: true, agiu: false,
     gelo: 0, veneno: 0, escudo: 0, furia: 1, usos: 0, especial: false };
@@ -19,17 +19,17 @@ function disco(b, tipo, time, x, y, nivel) {
   return d;
 }
 
-export function criarBatalha(fase, equipe, niveis = {}) {
+export function criarBatalha(fase, equipe, niveis = {}, alvos = [], extras = {}) {
   const b = { proxId: 1, discos: [], arena: ARENAS[fase.arena], nivel: fase.nivel, vez: HEROI, fase: 'mirar',
     rodada: 1, jogadas: 0, fim: '', combo: 0, maiorCombo: 0, lancado: 0, energia: 0, armado: false, toques: {}, ev: [], mudo: false, barril: false,
     marca: { quedas: 0, maisQuedas: 0, especial: 0, armadilha: 0 }, // para as metas da fase
-    obs: fase.obs.map(([tipo, x, y, r]) => ({ tipo, x, y, r, vivo: true })) };
-  equipe.forEach((t, i) => disco(b, t, HEROI, ...POSICOES[i], niveis[t] || 1));
+    obs: fase.obs.map(([tipo, x, y, r]) => ({ tipo, x, y, r, vivo: true })), alvos: alvos.map(([x, y]) => ({ x, y, pego: false })) };
+  equipe.forEach((t, i) => disco(b, t, HEROI, ...POSICOES[i], niveis[t] || 1, extras[t]));
   fase.ini.forEach(([t, x, y]) => disco(b, t, MONSTRO, x, y, fase.nivel));
   return b;
 }
 
-export const clonar = b => ({ ...b, mudo: true, ev: [], toques: { ...b.toques }, marca: { ...b.marca },
+export const clonar = b => ({ ...b, mudo: true, ev: [], toques: { ...b.toques }, marca: { ...b.marca }, alvos: b.alvos.map(a => ({ ...a })),
   discos: b.discos.map(d => ({ ...d })), obs: b.obs.map(o => ({ ...o })) });
 
 const avisar = (b, t, dados) => { if (!b.mudo) b.ev.push({ t, ...dados }); };
@@ -63,6 +63,23 @@ export function lugarLivre(b, d, x, y, folga = 0) {
 }
 // Um disco de raio r consegue sair de "de" e encostar em cada alvo, desviando dos obstáculos?
 // (os outros discos se mexem, então não contam). Evita fase com barreira que ninguém atravessa.
+// Marcas da meta: n pontos sorteados no meio do campo, longe de tudo e ao alcance dos heróis
+export function sortearAlvos(fase, n, semente) {
+  let s = (semente >>> 0) || 1; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const pol = ARENAS[fase.arena], r = [];
+  for (let t = 0; t < 2000 && r.length < n; t++) {
+    const x = Math.round(40 + rnd() * 320), y = Math.round(100 + rnd() * (ZONA - 135)); // acima da faixa onde se arruma a equipe
+    if (!cabe(pol, x, y, 26)) continue;
+    if (fase.obs.some(([, ox, oy, or]) => Math.hypot(ox - x, oy - y) < or + 34)) continue;
+    if (fase.ini.some(([tp, mx, my]) => Math.hypot(mx - x, my - y) < INIMIGOS[tp].r + 30)) continue;
+    if (POSICOES.some(([hx, hy]) => Math.hypot(hx - x, hy - y) < 70)) continue;
+    if (r.some(([ax, ay]) => Math.hypot(ax - x, ay - y) < (t < 1000 ? 110 : 80))) continue; // campo apertado: aceita mais perto
+    if (!alcanca(pol, fase.obs, POSICOES[2], [[x, y, 4]])) continue;
+    r.push([x, y]);
+  }
+  return r;
+}
+
 export function alcanca(pol, obs, de, alvos, r = 33, passo = 8) {
   const fixos = obs.filter(([t]) => t !== 'cristal' && t !== 'barril'); // cristal e barril quebram na primeira batida
   const livre = (x, y) => cabe(pol, x, y, r) && fixos.every(([, ox, oy, or]) => Math.hypot(ox - x, oy - y) >= or + r);
@@ -290,6 +307,9 @@ export function passo(b) {
     for (const o of b.obs) if (d.vivo) obstaculo(b, d, o);
     const f = d.vivo ? quicarParede(d, b.arena) : 0;
     if (f > 60) avisar(b, 'parede', { x: d.x, y: d.y, vn: f });
+    if (b.vez === HEROI && d.vivo) for (const a of b.alvos) if (!a.pego && Math.hypot(a.x - d.x, a.y - d.y) <= d.r + 4) {
+      a.pego = true; avisar(b, 'alvo', { x: a.x, y: a.y, n: b.alvos.filter(x => x.pego).length, de: b.alvos.length });
+    }
   }
   if (!algum) encerrar(b);
 }
@@ -303,6 +323,11 @@ function conferirFim(b) {
 
 function encerrar(b) {
   if (b.combo > 1) avisar(b, 'combo', { n: b.combo, time: b.vez });
+  // marcas: valem só se todas forem pegas na mesma jogada; senão voltam ao campo
+  if (b.vez === HEROI && b.alvos.some(a => a.pego) && !b.alvos.every(a => a.pego)) {
+    for (const a of b.alvos) a.pego = false;
+    avisar(b, 'alvosVoltam', {});
+  }
   const d = b.discos.find(x => x.id === b.lancado);
   d.furia = 1; d.especial = false;
   if (d.vivo && d.efeito === 'reergue' && d.usos < 3 && b.rodada % 2 === 0) {

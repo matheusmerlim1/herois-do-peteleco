@@ -10,11 +10,13 @@ const naJanela = t => `[...document.querySelectorAll('#janela button')].find(b=>
 const ate = async (cond, seg) => { for (let i = 0; i < seg * 10; i++) { if (await n.js(cond)) return; await espera(100); } assert.fail('demorou: ' + cond); };
 try {
   await clicar(`document.querySelectorAll('.no')[0]`);
-  // a ficha da fase mostra as três metas, com o prêmio de cada uma
-  assert.equal(await n.js(`document.querySelectorAll('#janela .metas li').length`), 3);
+  // a ficha da fase mostra as quatro metas, com o prêmio de cada uma
+  assert.equal(await n.js(`document.querySelectorAll('#janela .metas li').length`), 4);
   assert.match(await n.js(`document.querySelector('#janela .metas').textContent`), /combo de 3 golpes.*30/);
   await foto('ficha');
   await clicar(texto('Jogar')); await espera(400);
+  // marcas douradas no campo, sorteadas a cada partida
+  assert.equal(await n.js(`jogo.tela.estado.alvos.filter(a=>!a.pego).length`), 3);
   // puxão curto cancela
   let q = await n.js(`jogo.tela.naPagina(1)`);
   await n.puxar(q.x, q.y, q.x + 3, q.y + 6); await n.toque('touchEnd'); await espera(100);
@@ -37,26 +39,35 @@ try {
   assert.equal(await n.js(`document.querySelector('#janela').open`), false);
   // pausa congela e continua
   await clicar(`document.querySelector('#pausar')`); await foto('pausa');
-  assert.equal(await n.js(`document.querySelectorAll('#janela .metas li').length`), 3, 'a pausa mostra as metas');
+  assert.equal(await n.js(`document.querySelectorAll('#janela .metas li').length`), 4, 'a pausa mostra as metas');
   await clicar(texto('Continuar'));
   // vence: deixa os monstros por um fio e joga até acabar
   await n.js(`jogo.tela.estado.discos.forEach(d=>{if(d.time)d.hp=1;else d.hp=d.hpMax=900});jogo.tela.estado.maiorCombo=50`);
   let recado = false;
   for (let i = 0; i < 25 && !(await n.js(`jogo.tela.estado.fim`)); i++) {
     if (!(await n.js(`jogo.tela.minhaVez()`))) { await espera(300); i--; continue; }
-    const t = await n.js(`(()=>{const b=jogo.tela.estado,d=b.discos.find(x=>x.id===jogo.tela.selecionado),m=b.discos.filter(x=>x.vivo&&x.time)[0],p=jogo.tela.naPagina(d.id),a=Math.atan2(m.y-d.y,m.x-d.x);return{...p,ax:p.x+Math.cos(a)*118*p.esc,ay:p.y+Math.sin(a)*118*p.esc}})()`);
+    // põe as marcas no caminho do herói, para serem pegas de verdade pela física, todas na mesma jogada
+    const t = await n.js(`(()=>{const b=jogo.tela.estado,d=b.discos.find(x=>x.id===jogo.tela.selecionado),m=b.discos.filter(x=>x.vivo&&x.time)[0],p=jogo.tela.naPagina(d.id),a=Math.atan2(m.y-d.y,m.x-d.x),q=b.alvos.filter(x=>!x.pego);q.forEach((al,k)=>{al.x=d.x+Math.cos(a)*(d.r+20+28*k);al.y=d.y+Math.sin(a)*(d.r+20+28*k);});return{...p,ax:p.x+Math.cos(a)*118*p.esc,ay:p.y+Math.sin(a)*118*p.esc}})()`);
     await n.puxar(t.x, t.y, t.ax, t.ay); await n.toque('touchEnd'); await espera(300);
-    recado ||= await n.js(`document.querySelector('#dica').textContent.startsWith('Meta cumprida: combo de 3 golpes!')`);
+    recado ||= await n.js(`/^Metas? cumpridas?: .*combo de 3 golpes/.test(document.querySelector('#dica').textContent)`);
   }
   assert.ok(recado, 'avisa a meta cumprida no meio da luta');
+  assert.ok(await n.js(`jogo.tela.estado.alvos.every(a=>a.pego)`), 'herói passou pelas marcas na mesma jogada');
   await ate(`document.querySelector('#janela').open`, 10); await foto('vitoria');
   assert.equal(await n.js(`document.querySelector('#j-titulo').textContent`), 'Vitória!');
   // a meta do combo foi paga junto com a vitória e ficou salva
   assert.equal(await n.js(`document.querySelectorAll('#janela .metas li.nova').length>=1`), true);
   assert.equal(await n.js(`JSON.parse(localStorage['peteleco-v1']).metas[0]&1`), 1);
+  assert.equal(await n.js(`[...document.querySelectorAll('#janela .metas li')].find(l=>/marcas douradas/.test(l.textContent))?.className`), 'nova');
+  assert.equal(await n.js(`JSON.parse(localStorage['peteleco-v1']).metas[0]&8`), 8);
+  // gemas soltas na luta ficam com a vitória (e aparecem no resultado quando houver)
+  assert.equal(await n.js(`JSON.parse(localStorage['peteleco-v1']).gemas`), await n.js(`jogo.tela.gemas`));
+  assert.equal(await n.js(`!!document.querySelector('#janela .gemas')`), await n.js(`jogo.tela.gemas>0`));
+  const gemasLuta = await n.js(`jogo.tela.gemas`);
   await foto('vitoria-metas');
   await clicar(texto('Próxima fase')); assert.match(await n.js(`document.querySelector('#j-titulo').textContent`), /^2\./);
   await clicar(texto('Voltar'));
+  assert.equal(await n.js(`document.querySelector('#gemas-n').textContent`), String(gemasLuta), 'contador de gemas no topo');
   // ouro vira treino e o progresso fica salvo
   await clicar(`document.querySelector('[data-aba=herois]')`); await clicar(`document.querySelector('#treinar-guerreiro')`);
   assert.equal(await n.js(`JSON.parse(localStorage['peteleco-v1']).niveis.guerreiro`), 2);
@@ -66,6 +77,24 @@ try {
   await clicar(`document.querySelector('[data-aba=herois]')`); await foto('herois');
   await clicar(texto('Escalar')); await foto('troca'); await clicar(`document.querySelector('.trocas button')`);
   assert.equal(await n.js(`JSON.parse(localStorage['peteleco-v1']).equipe[0]`), 'mago');
+  // baús: sem gemas não abre; com gemas, o raro sempre traz peça, que vai para o herói e fica salva
+  assert.equal(await n.js(`[...document.querySelectorAll('#baus button')].every(b=>b.disabled)`), true);
+  await n.js(`(()=>{const s=JSON.parse(localStorage['peteleco-v1']);s.gemas=60;localStorage['peteleco-v1']=JSON.stringify(s)})()`);
+  await n.cmd('Page.reload'); await espera(1200);
+  assert.equal(await n.js(`document.querySelector('#gemas-n').textContent`), '60');
+  await clicar(`document.querySelector('[data-aba=herois]')`);
+  const ouroBau = await n.js(`JSON.parse(localStorage['peteleco-v1']).ouro`);
+  await clicar(`document.querySelectorAll('#baus button')[2]`); await espera(300); await foto('bau-abrindo');
+  await ate(`document.querySelector('#janela .item')`, 4); await espera(500); await foto('bau-aberto');
+  const s1 = await n.js(`JSON.parse(localStorage['peteleco-v1'])`);
+  assert.equal(s1.gemas, 20); assert.ok(s1.ouro >= ouroBau + 220);
+  assert.equal(Object.values(s1.equip).reduce((a, e) => a + e.arma + e.escudo, 0) >= 2, true, 'peça rara ou épica equipada');
+  assert.equal(await n.js(`document.querySelector('#gemas-n').textContent`), '20');
+  assert.equal(await n.js(`[...document.querySelectorAll('#janela button')].find(b=>b.textContent==='Abrir outro').disabled`), true, '20 gemas não abrem outro raro');
+  await clicar(naJanela('Pronto'));
+  assert.equal(await n.js(`[...document.querySelectorAll('#baus button')].map(b=>b.disabled).join()`), 'false,false,true');
+  assert.match(await n.js(`document.querySelector('#lista-herois').textContent`), /(rar[oa]s?|épic[oa]s?): \+\d+% de (ataque|vida)/);
+  await n.js(`document.querySelector('#herois').scrollTop=0`); await foto('baus');
   await clicar(`document.querySelector('#topo .engrenagem')`); await foto('config2'); await clicar(texto('Pronto'));
   await clicar(`document.querySelector('[data-aba=ajuda]')`); await n.js(`document.querySelector('#ajuda').scrollTop=0`); await foto('ajuda');
   for (const i of [3, 9, 14]) { await n.js(`jogo.jogar(${i})`); await espera(500); await foto('fase' + (i + 1)); }

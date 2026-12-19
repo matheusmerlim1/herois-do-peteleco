@@ -7,6 +7,8 @@ import * as P from './progresso.js';
 import * as som from './som.js';
 import * as D from './desafios.js';
 import * as M from './metas.js';
+import * as T from './tesouro.js';
+import { gema, bau, peca } from './arte-tesouro.js';
 
 const $ = s => document.querySelector(s);
 let p = P.carregar(), atual = { i: 0 }; // atual: fase da trilha { i } ou desafio { d, equipe }
@@ -117,21 +119,25 @@ function listaMetas(lista, i, titulo = 'Metas') {
     el('span', {}, m.texto),
     m.nova ? el('b', {}, el('span', { className: 'moeda' }), ` +${pr}`) : m.feita ? '' : el('small', {}, el('span', { className: 'moeda' }), ` ${pr}`)))));
 }
-let avisadas = []; // metas que já viraram recado nesta luta
+let avisadas = [], recentes = [], recenteEm = 0; // metas que já viraram recado nesta luta; as dos últimos segundos somam no mesmo recado
 function avisarMetas(b) {
   if (atual.d || b.fim) return;
-  const feitas = M.conferir(b, atual.i);
+  const feitas = M.conferir(b, atual.i), novas = [];
   M.metasDaFase(atual.i).forEach((m, k) => {
     if (!feitas[k] || avisadas[k] || m.final) return;
     avisadas[k] = true;
-    if (p.metas[atual.i] & 1 << k) return; // já paga antes: sem festa
-    som.tocar('furia'); dizer(`Meta cumprida: ${m.curto}! Vença a luta para ganhar o ouro.`);
+    if (!(p.metas[atual.i] & 1 << k)) novas.push(m.curto); // já paga antes: sem festa
   });
+  if (!novas.length) return;
+  som.tocar('furia'); // várias juntas viram um recado só
+  if (performance.now() - recenteEm > 2600) recentes = [];
+  recentes.push(...novas); recenteEm = performance.now();
+  dizer(recentes.length > 1 ? `Metas cumpridas: ${recentes.join(' e ')}! Vença para ganhar o ouro.` : `Meta cumprida: ${recentes[0]}! Vença a luta para ganhar o ouro.`);
 }
 
 // ---------- heróis ----------
 function desenharHerois() {
-  soltarImagens($('#herois'));
+  soltarImagens($('#herois')); desenharBaus();
   $('#equipe').replaceChildren(...p.equipe.map(h => el('div', {}, retrato(h, 84), HEROIS[h].nome)));
   const ordem = Object.keys(HEROIS).sort((a, b) => !!p.niveis[b] - !!p.niveis[a]);
   $('#lista-herois').replaceChildren(...ordem.map(h => {
@@ -139,8 +145,10 @@ function desenharHerois() {
     const info = el('div', {}, el('h3', {}, d.nome + ' ', el('small', {}, d.classe)), el('p', {}, d.resumo), el('p', { className: 'poder' }, el('b', {}, `${d.especial.nome}: `), d.especial.resumo));
     const li = el('li', { className: n ? '' : 'trancado' }, retrato(h, 76), info);
     if (!n) { info.append(el('p', { className: 'numeros' }, `Vença a fase ${FASES.findIndex(f => f.libera === h) + 1} para chamar.`)); return li; }
-    const sobe = base => n < P.NIVEL_MAX ? el('span', { className: 'sobe' }, `+${atributo(base, n + 1) - atributo(base, n)}`) : '';
-    info.append(el('p', { className: 'numeros' }, `Nível ${n} · Vida ${atributo(d.hp, n)} `, sobe(d.hp), ` · Ataque ${atributo(d.atq, n)} `, sobe(d.atq)));
+    const bn = T.bonus(p)[h] || { atq: 0, hp: 0 }, comBonus = (base, nv, x) => Math.round(atributo(base, nv) * (1 + x));
+    const sobe = (base, x) => n < P.NIVEL_MAX ? el('span', { className: 'sobe' }, `+${comBonus(base, n + 1, x) - comBonus(base, n, x)}`) : '';
+    info.append(el('p', { className: 'numeros' }, `Nível ${n} · Vida ${comBonus(d.hp, n, bn.hp)} `, sobe(d.hp, bn.hp), ` · Ataque ${comBonus(d.atq, n, bn.atq)} `, sobe(d.atq, bn.atq)));
+    info.append(equipamento(h));
     const ac = el('div', { className: 'acoes' });
     if (n < P.NIVEL_MAX) {
       const t = botao('Treinar ', () => { if (P.treinar(p, h)) { som.tocar('furia'); salvar(); atualizar(); $(`#treinar-${h}`)?.focus(); } }, 'curto');
@@ -152,6 +160,47 @@ function desenharHerois() {
     li.append(ac);
     return li;
   }));
+}
+// As duas vagas do herói: arma (ataque) e escudo (vida)
+function equipamento(h) {
+  const e = p.equip[h] || {};
+  return el('ul', { className: 'equip', 'aria-label': 'Equipamento' }, ...['arma', 'escudo'].map(v => {
+    const nome = T.nomeDaPeca(h, v), r = e[v] || 0, li = el('li', {});
+    li.innerHTML = peca(nome, r, 34);
+    li.append(el('span', {}, r ? `${nome} ${T.nomeRaridade(nome, r)}: +${Math.round(T.RARIDADES[r - 1].bonus * 100)}% de ${T.efeito(v)}` : `${nome}: nenhum ainda`));
+    return li;
+  }));
+}
+function desenharBaus() {
+  $('#baus').replaceChildren(...T.BAUS.map((b, k) => {
+    const pode = p.gemas >= b.preco, ar = el('div', { className: 'arte' }); ar.innerHTML = bau(k, false, 78);
+    const bt = botao(`Abrir`, () => abrirBau(k), 'curto' + (pode ? '' : ' fraco'));
+    bt.disabled = !pode; bt.setAttribute('aria-label', `Abrir ${b.nome}: ${b.preco} gemas`);
+    const preco = el('p', { className: 'preco' }); preco.innerHTML = gema(18); preco.append(` ${b.preco}`);
+    return el('div', { className: 'bau-card b' + k }, ar, el('h3', {}, b.nome), preco, bt);
+  }));
+}
+function abrirBau(k) {
+  const r = T.abrirBau(p, k); if (!r) return;
+  salvar(); atualizar(); som.tocar('clique');
+  const b = T.BAUS[k], cena = el('div', { className: 'abrindo' }), corpo = el('div', { className: 'premio-bau', 'aria-live': 'polite' });
+  cena.innerHTML = bau(k, false, 150);
+  const mais = botao('Abrir outro', () => abrirBau(k), 'fraco'), fim = botoes(botao('Pronto', fechar), mais);
+  mais.disabled = p.gemas < b.preco; fim.hidden = true;
+  abrir(b.nome, [cena, corpo, fim]);
+  setTimeout(() => {
+    if (!janela.open) return;
+    cena.innerHTML = bau(k, true, 150); cena.classList.add('aberto'); som.tocar('vitoria'); som.vibrar(40);
+    corpo.append(el('p', { className: 'ganho' }, el('span', { className: 'moeda' }), ` +${r.ouro} de ouro`));
+    if (r.peca) {
+      const { heroi, vaga, raridade, nova, venda } = r.peca, nome = T.nomeDaPeca(heroi, vaga), ic = el('span'); ic.innerHTML = peca(nome, raridade, 64);
+      const titulo = `${nome} ${T.nomeRaridade(nome, raridade)}`;
+      corpo.append(el('div', { className: 'item r' + raridade }, ic, el('div', {},
+        el('p', {}, el('b', {}, titulo), ` para ${HEROIS[heroi].nome}`),
+        el('p', {}, nova ? `Equipado! +${Math.round(T.RARIDADES[raridade - 1].bonus * 100)}% de ${T.efeito(vaga)}.` : `${HEROIS[heroi].nome} já tem um melhor ou igual: virou +${venda} de ouro.`))));
+    }
+    fim.hidden = false; fim.querySelector('button').focus();
+  }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 900);
 }
 function escalar(h) {
   abrir(`Quem sai para ${HEROIS[h].nome} entrar?`, [
@@ -170,7 +219,7 @@ const por = (e, t) => { if (e.textContent !== t) e.textContent = t; };
 
 const jogar = i => lutar({ i });
 function lutar(a) {
-  atual = a; avisadas = [];
+  atual = a; avisadas = []; recentes = [];
   const { d } = a, i = a.i ?? 0, fase = d ? d.fase : FASES[i], equipe = d ? a.equipe : p.equipe;
   som.musica(fase.regiao); som.acordar();
   if (janela.open) fechar();
@@ -182,7 +231,7 @@ function lutar(a) {
   $('#cartas').replaceChildren(...equipe.map((h, k) => el('button', { type: 'button',
     onclick: () => { if (!tela.escolherHeroi(k + 1) && tela.minhaVez()) dizer(`${HEROIS[h].nome} não pode jogar agora.`); } },
     retrato(h, 34), el('b', {}, HEROIS[h].nome), el('small'), el('span', { className: 'barra' }, el('i')))));
-  tela.comecar(fase, d ? d.semente : i, equipe, p.niveis, { ia: P.iaDaFase(d ? d.fase0 : i), guia: !d && i === 0 && !p.estrelas[0], arrumar: !!d || i > 0 || p.estrelas[0] > 0, formacao: p.formacao });
+  tela.comecar(fase, d ? d.semente : i, equipe, p.niveis, { extras: T.bonus(p), alvos: d ? [] : M.alvosDaFase(i, Math.random() * 4294967296), ia: P.iaDaFase(d ? d.fase0 : i), guia: !d && i === 0 && !p.estrelas[0], arrumar: !!d || i > 0 || p.estrelas[0] > 0, formacao: p.formacao });
   document.activeElement?.blur();
 }
 function atualizarBatalha() {
@@ -239,12 +288,17 @@ function pausar() {
   abrir('Pausa', [...metas, botoes(botao('Continuar', dispensar), botao('Recomeçar a fase', () => lutar(atual), 'fraco'),
     botao(atual.d ? 'Sair para os desafios' : 'Sair para a trilha', () => { fechar(); sair(); }, 'fraco'))], seguir);
 }
+function linhaGemas(n) {
+  if (!n) return '';
+  const l = el('p', { className: 'gemas' }); l.innerHTML = gema(22); l.append(` +${n} ${n > 1 ? 'gemas' : 'gema'}`);
+  return l;
+}
 function terminarDesafio(b) {
   const ganhou = b.fim === 'vitoria', d = atual.d, corpo = el('div', { className: 'resultado' }), ir = fn => () => { fechar(); fn(); };
   som.tocar(ganhou ? 'vitoria' : 'derrota');
   if (ganhou) {
-    const ouro = D.premiar(p, d); salvar();
-    corpo.append(el('p', {}, el('b', {}, d.nome)), ouro ? el('p', {}, el('span', { className: 'moeda' }), ` +${ouro} de ouro`) : el('p', {}, 'O prêmio deste desafio já foi recebido hoje.'));
+    const ouro = D.premiar(p, d); p.gemas += tela.gemas; salvar();
+    corpo.append(el('p', {}, el('b', {}, d.nome)), linhaGemas(tela.gemas), ouro ? el('p', {}, el('span', { className: 'moeda' }), ` +${ouro} de ouro`) : el('p', {}, 'O prêmio deste desafio já foi recebido hoje.'));
     if (b.maiorCombo > 1) corpo.append(el('p', {}, `Maior combo: ${b.maiorCombo} golpes`));
   } else corpo.append(el('p', {}, `Este desafio pede time de nível ${d.exigido}. Treine os heróis${d.equipe ? '' : ', troque o time'} ou tente outra arrumação.`));
   abrir(ganhou ? 'Desafio vencido!' : 'Sua equipe caiu', [corpo, botoes(botao(ganhou ? 'Jogar de novo' : 'Tentar de novo', () => lutar(atual), ganhou ? 'fraco' : ''),
@@ -256,8 +310,8 @@ function terminar(b) {
   const ir = fn => () => { fechar(); fn(); };
   som.tocar(ganhou ? 'vitoria' : 'derrota');
   if (ganhou) {
-    const g = P.premiar(p, i, p.equipe.length - vivos(b, HEROI).length), mt = M.premiarMetas(p, i, b); salvar();
-    corpo.append(estrelas(g.est), el('p', {}, el('span', { className: 'moeda' }), ` +${g.ouro + mt.ouro} de ouro`), listaMetas(mt.lista, i));
+    const g = P.premiar(p, i, p.equipe.length - vivos(b, HEROI).length), mt = M.premiarMetas(p, i, b); p.gemas += tela.gemas; salvar();
+    corpo.append(estrelas(g.est), el('p', {}, el('span', { className: 'moeda' }), ` +${g.ouro + mt.ouro} de ouro`), linhaGemas(tela.gemas), listaMetas(mt.lista, i));
     if (b.maiorCombo > 1) corpo.append(el('p', {}, `Maior combo: ${b.maiorCombo} golpes`));
     if (g.est < 3) corpo.append(el('p', {}, 'Para três estrelas, vença sem perder nenhum herói.'));
     if (g.liberou) {
@@ -336,8 +390,9 @@ function irPara(aba) {
     s ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   }
 }
+const curto = n => n >= 1e5 ? Math.floor(n / 1000) + ' mil' : String(n); // cabe no topo de tela estreita
 function atualizar() {
-  $('#ouro-n').textContent = p.ouro; desenharMapa(); desenharHerois(); desenharDesafios();
+  $('#ouro-n').textContent = curto(p.ouro); $('#gemas-n').textContent = curto(p.gemas); desenharMapa(); desenharHerois(); desenharDesafios();
   const n = Object.values(p.niveis).filter(x => x < P.NIVEL_MAX && p.ouro >= P.custo(x)).length, av = $('#aviso-treino');
   av.hidden = !n; av.textContent = n; av.setAttribute('aria-label', `${n} podem treinar`);
 }
@@ -414,6 +469,7 @@ if (window.App) {
   window.App.procurar();
 }
 som.ajustar(p); tela.efeitos(p.efeitos);
+document.querySelector('.ic-gema').innerHTML = gema(20);
 document.fonts.load("20px 'Lilita One'");
 atualizar(); irParaAtual();
 window.jogo = { tela, jogar, lutar, desafios: desafiosDeHoje }; // usado pelos testes de tela

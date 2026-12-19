@@ -1,8 +1,8 @@
-// Metas de cada fase da trilha: três por fase, cada uma paga ouro extra na primeira vez que é cumprida
+// Metas de cada fase da trilha: quatro por fase, cada uma paga ouro extra na primeira vez que é cumprida
 // (numa vitória). Os números saem de partidas simuladas, para que cerca de metade das vitórias de um bom
 // jogador cumpra cada meta: conferir com `node ferramentas/balanco-metas.js`.
 import { FASES } from './dados.js';
-import { HEROI } from './batalha.js';
+import { HEROI, sortearAlvos } from './batalha.js';
 
 // [combo, rodadas, terceira meta] por fase
 const TABELA = [
@@ -13,6 +13,10 @@ const TABELA = [
   [6, 9, ['duplo', 2]], [6, 7, ['armadilha', 1]], [6, 8, ['vida', 50]], [6, 8, ['armadilha', 1]], [6, 14, ['duplo', 2]],
   [5, 8, ['duplo', 2]], [5, 5, ['armadilha', 1]], [6, 9, ['vida', 55]], [5, 8, ['armadilha', 1]], [7, 9, ['duplo', 2]],
 ];
+
+// Quantas marcas aparecem no campo de cada fase (4ª meta: passar um disco por todas)
+const MARCAS = () => 3;
+export const alvosDaFase = (i, semente) => sortearAlvos(FASES[i], MARCAS(i), semente);
 
 const vidaDaEquipe = b => {
   const hs = b.discos.filter(d => d.time === HEROI);
@@ -30,15 +34,16 @@ const TIPOS = {
   duplo: { texto: n => `Derrube ${n} monstros numa jogada só`, curto: n => `${n} monstros numa jogada`, feita: (b, n) => b.marca.maisQuedas >= n },
   especial: { texto: () => 'Derrube um monstro com o poder especial', curto: () => 'monstro derrubado com o especial', feita: b => b.marca.especial >= 1 },
   armadilha: { texto: (n, i) => `Derrube um monstro ${armadilhas(i)}`, curto: () => 'monstro derrubado na armadilha', feita: b => b.marca.armadilha >= 1 },
+  alvos: { texto: n => `Pegue as ${n} marcas douradas numa jogada só`, curto: n => `${n} marcas numa jogada`, feita: b => b.alvos.length > 0 && b.alvos.every(a => a.pego) },
   vida: { texto: n => n >= 100 ? 'Vença sem nenhum herói perder vida' : `Vença com ${n}% da vida da equipe ou mais`, feita: (b, n) => b.fim === 'vitoria' && vidaDaEquipe(b) >= n - 1e-9, final: true },
 };
 
 export const premioMeta = i => Math.round((30 + 4 * i) / 5) * 5;
 
-// As três metas da fase i: { tipo, n, texto, final }
+// As quatro metas da fase i: { tipo, n, texto, final }
 export function metasDaFase(i) {
   const [c, r, [t, n]] = TABELA[i];
-  return [['combo', c], ['rodadas', r], [t, n]].map(([tipo, q]) => ({ tipo, n: q, texto: TIPOS[tipo].texto(q, i), curto: TIPOS[tipo].curto?.(q) || '', final: !!TIPOS[tipo].final }));
+  return [['combo', c], ['rodadas', r], [t, n], ['alvos', MARCAS(i)]].map(([tipo, q]) => ({ tipo, n: q, texto: TIPOS[tipo].texto(q, i), curto: TIPOS[tipo].curto?.(q) || '', final: !!TIPOS[tipo].final }));
 }
 // Quais metas a batalha já cumpriu (as finais só contam na vitória)
 export const conferir = (b, i) => metasDaFase(i).map(m => TIPOS[m.tipo].feita(b, m.n));

@@ -34,7 +34,8 @@ RAIZ="$PWD"; cd "$T"
 javac -nowarn -encoding UTF-8 -source 11 -target 11 -cp "$JAR" -d cls src/br/peteleco/*.java
 java -cp "$(cygpath -m "$BT/lib/d8.jar")" com.android.tools.r8.D8 --release --min-api 26 --lib "$JAR" --output dex $(find cls -name '*.class')
 # módulo base no formato do bundletool: manifest/, dex/, res/, assets/, resources.pb
-(cd mod && unzip -q ../base.apk && mv AndroidManifest.xml manifest/ && cp ../dex/classes.dex dex/ && python -I -c "
+# aapt2 no Windows grava 'assets/jogo\\js\\x.js': o zipfile do Python troca a barra; o unzip achatava em jogo_js_x.js
+(cd mod && python -I -c "import zipfile; zipfile.ZipFile('../base.apk').extractall('.')" && mv AndroidManifest.xml manifest/ && cp ../dex/classes.dex dex/ && python -I -c "
 import os, zipfile
 with zipfile.ZipFile('../base.zip', 'w', zipfile.ZIP_DEFLATED) as z:
     for r, _, fs in os.walk('.'):

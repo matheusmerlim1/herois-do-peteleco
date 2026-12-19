@@ -6,6 +6,7 @@ import { escolher } from '../js/ia.js';
 import * as P from '../js/progresso.js';
 import * as D from '../js/desafios.js';
 import * as M from '../js/metas.js';
+import * as T from '../js/tesouro.js';
 
 const CIMA = -Math.PI / 2;
 const dentro = (pol, x, y) => {
@@ -240,12 +241,12 @@ test('metas: contam derrubadas na mesma jogada, com o especial e no barril; a IA
   assert.equal(e.obs[0].vivo, false); assert.equal(e.marca.armadilha, 1); assert.equal(e.barril, false);
   const k = clonar(e); k.marca.quedas = 9; k.marca.armadilha = 5; assert.equal(e.marca.armadilha, 1); assert.notEqual(e.marca.quedas, 9);
 });
-test('metas: toda fase tem três possíveis e o ouro de cada uma sai uma vez só', () => {
+test('metas: toda fase tem quatro possíveis e o ouro de cada uma sai uma vez só', () => {
   assert.equal(FASES.length, 30);
   FASES.forEach((f, i) => {
     const ms = M.metasDaFase(i), obs = new Set(f.obs.map(o => o[0]));
-    assert.equal(ms.length, 3);
-    assert.deepEqual(ms.map(m => m.tipo).slice(0, 2), ['combo', 'rodadas']);
+    assert.equal(ms.length, 4);
+    assert.deepEqual(ms.map(m => m.tipo).filter((_, k) => k !== 2), ['combo', 'rodadas', 'alvos']);
     for (const m of ms) {
       assert.ok(m.texto.length > 10 && m.texto.length <= 52, m.texto);
       if (!m.final) assert.ok(m.curto, 'recado curto: ' + m.texto);
@@ -256,20 +257,91 @@ test('metas: toda fase tem três possíveis e o ouro de cada uma sai uma vez só
       if (m.tipo === 'armadilha') assert.ok(obs.has('espinho') || obs.has('barril'), `fase ${i + 1} sem armadilha`);
     }
   });
-  const tudo = fim => ({ fim, maiorCombo: 99, rodada: 1, marca: { maisQuedas: 9, especial: 9, armadilha: 9 }, discos: [{ time: HEROI, hp: 10, hpMax: 10 }] });
+  const tudo = fim => ({ fim, maiorCombo: 99, rodada: 1, marca: { maisQuedas: 9, especial: 9, armadilha: 9 }, discos: [{ time: HEROI, hp: 10, hpMax: 10 }], alvos: [{ pego: true }, { pego: true }] });
   for (const i of [0, 9, 29]) {
     const tipos = M.metasDaFase(i).map(m => m.final);
     assert.deepEqual(M.conferir(tudo(''), i), tipos.map(f => !f), 'sem vitória, as metas do fim não contam');
     const p = P.novo(), r = M.premiarMetas(p, i, tudo('vitoria'));
-    assert.equal(r.ouro, 3 * M.premioMeta(i)); assert.equal(p.ouro, r.ouro); assert.equal(p.metas[i], 7);
+    assert.equal(r.ouro, 4 * M.premioMeta(i)); assert.equal(p.ouro, r.ouro); assert.equal(p.metas[i], 15);
     assert.ok(r.lista.every(m => m.nova && m.feita));
     const de2 = M.premiarMetas(p, i, tudo('vitoria'));
     assert.equal(de2.ouro, 0); assert.ok(de2.lista.every(m => !m.nova && m.feita));
   }
-  const p = P.novo(), meio = { ...tudo('vitoria'), maiorCombo: 0 };
+  const p = P.novo(), meio = { ...tudo('vitoria'), maiorCombo: 0, alvos: [{ pego: true }, { pego: false }] };
   assert.equal(M.premiarMetas(p, 4, meio).ouro, 2 * M.premioMeta(4)); assert.equal(p.metas[4], 6);
-  assert.equal(M.premiarMetas(p, 4, tudo('vitoria')).ouro, M.premioMeta(4)); // só a que faltava
-  assert.deepEqual(P.validar({ metas: [7, 9, -1, 'x', 2.7] }).metas.slice(0, 6), [7, 7, 0, 0, 2, 0]);
+  assert.equal(M.premiarMetas(p, 4, tudo('vitoria')).ouro, 2 * M.premioMeta(4)); // só as que faltavam
+  assert.equal(M.premiarMetas(p, 4, { ...tudo('vitoria'), alvos: [] }).ouro, 0); // sem marcas no campo não conta
+  assert.deepEqual(P.validar({ metas: [7, 19, -1, 'x', 2.7, 15] }).metas.slice(0, 7), [7, 15, 0, 0, 2, 15, 0]);
   assert.equal(P.validar({}).metas.length, 30);
   assert.equal(M.premioMeta(0), 30); assert.equal(M.premioMeta(29), 145);
+});
+
+test('marcas douradas: cabem no campo, longe de tudo; valem todas na mesma jogada, com herói ou monstro empurrado', () => {
+  FASES.forEach((f, i) => {
+    for (let s = 1; s <= 40; s++) {
+      const a = M.alvosDaFase(i, s * 7919 + i);
+      assert.equal(a.length, 3, `fase ${i + 1}`);
+      assert.deepEqual(a, M.alvosDaFase(i, s * 7919 + i), 'mesma semente, mesmas marcas');
+      for (const [x, y] of a) {
+        assert.ok(dentro(ARENAS[f.arena], x, y) && borda(ARENAS[f.arena], x, y) >= 26 && y <= ZONA - 35);
+        assert.ok(f.obs.every(([, ox, oy, or]) => Math.hypot(ox - x, oy - y) >= or + 34));
+        assert.ok(f.ini.every(([t, mx, my]) => Math.hypot(mx - x, my - y) >= INIMIGOS[t].r + 30));
+        assert.ok(alcanca(ARENAS[f.arena], f.obs, POSICOES[2], [[x, y, 4]]));
+      }
+    }
+  });
+  assert.notDeepEqual(M.alvosDaFase(5, 1), M.alvosDaFase(5, 2), 'outra partida, outras marcas');
+  // herói passa pela marca na vez dele
+  const b = cena([['guerreiro', 200, 450]], [['golem', 60, 60]]); b.alvos = [{ x: 200, y: 300, pego: false }, { x: 340, y: 560, pego: false }];
+  lancar(b, 1, CIMA, .7); rodar(b); // pegou uma só: as duas voltam
+  assert.ok(b.ev.some(e => e.t === 'alvo' && e.n === 1 && e.de === 2)); assert.ok(b.ev.some(e => e.t === 'alvosVoltam'));
+  assert.ok(b.alvos.every(a => !a.pego));
+  const j = cena([['guerreiro', 200, 500]], [['golem', 60, 60]]); j.alvos = [{ x: 200, y: 400, pego: false }, { x: 200, y: 280, pego: false }];
+  lancar(j, 1, CIMA, .8); rodar(j); // as duas no mesmo caminho: ficam pegas
+  assert.ok(j.alvos.every(a => a.pego)); assert.ok(!j.ev.some(e => e.t === 'alvosVoltam'));
+  // monstro empurrado pelo herói também vale
+  const c = cena([['guerreiro', 200, 450]], [['gosma', 200, 330], ['golem', 60, 60]]); c.alvos = [{ x: 200, y: 200, pego: false }];
+  c.discos[1].hp = 999; lancar(c, 1, CIMA, 1); rodar(c);
+  assert.equal(c.alvos[0].pego, true);
+  // na vez dos monstros não conta, e a IA (que joga em cópias) não pega marca de verdade
+  const m = cena([['guerreiro', 60, 560]], [['orc', 200, 150]]); m.alvos = [{ x: 200, y: 330, pego: false }]; m.vez = MONSTRO;
+  lancar(m, 2, Math.PI / 2, .8); rodar(m);
+  assert.equal(m.alvos[0].pego, false);
+  const k = clonar(b); k.alvos[1].pego = true; assert.equal(b.alvos[1].pego, false);
+  assert.equal(M.conferir(j, 0)[3], true); assert.equal(M.conferir(b, 0)[3], false);
+});
+
+test('tesouro: baú custa gemas, dá ouro e peça; peça melhor equipa, igual ou pior vira ouro', () => {
+  let s = 3; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const p = P.novo();
+  assert.equal(T.abrirBau(p, 0, rnd), null, 'sem gemas não abre');
+  p.gemas = 30000;
+  const conta = [0, 0, 0], vistos = new Set();
+  for (let k = 0; k < 3; k++) for (let n = 0; n < 400; n++) {
+    const antes = { gemas: p.gemas, ouro: p.ouro, equip: JSON.parse(JSON.stringify(p.equip)) }, r = T.abrirBau(p, k, rnd), b = T.BAUS[k];
+    assert.equal(p.gemas, antes.gemas - b.preco);
+    assert.ok(r.ouro >= b.ouro[0] && r.ouro <= b.ouro[1]);
+    if (!r.peca) { assert.equal(p.ouro, antes.ouro + r.ouro); continue; }
+    const { heroi, vaga, raridade, nova, venda } = r.peca, era = antes.equip[heroi]?.[vaga] || 0;
+    assert.ok(p.niveis[heroi], 'só herói que o jogador já tem'); vistos.add(heroi);
+    assert.equal(nova, raridade > era);
+    assert.equal(p.equip[heroi][vaga], Math.max(era, raridade), 'nunca piora');
+    assert.equal(p.ouro, antes.ouro + r.ouro + venda); assert.equal(venda, nova ? 0 : T.RARIDADES[raridade - 1].venda);
+    if (k === 2) assert.ok(raridade >= 2, 'baú raro só dá peça rara ou épica');
+    conta[k]++;
+  }
+  assert.ok(conta[0] > 80 && conta[0] < 220 && conta[2] === 400, `peças: ${conta}`);
+  assert.deepEqual([...vistos].sort(), Object.keys(p.niveis).sort());
+  assert.equal(T.nomeRaridade('Espada', 2), 'rara'); assert.equal(T.nomeRaridade('Arco', 2), 'raro'); assert.equal(T.nomeRaridade('Adagas', 3), 'épicas');
+  // gema: chefe solta 3; os outros, às vezes 1
+  assert.equal(T.gemasDoMonstro(true), 3); assert.equal(T.gemasDoMonstro(false, () => .1), 1); assert.equal(T.gemasDoMonstro(false, () => .9), 0);
+});
+test('equipamento dá mais ataque e vida na batalha, e o save estragado é limpo', () => {
+  const p = P.novo(); p.equip.guerreiro = { arma: 3, escudo: 1 };
+  const sem = criarBatalha(FASES[0], INICIAL), com = criarBatalha(FASES[0], INICIAL, {}, [], T.bonus(p));
+  assert.equal(com.discos[0].atq, Math.round(sem.discos[0].atq * 1.25)); assert.equal(com.discos[0].hpMax, Math.round(sem.discos[0].hpMax * 1.08));
+  assert.equal(com.discos[1].atq, sem.discos[1].atq, 'quem não tem equipamento fica igual');
+  const v = P.validar({ gemas: -5, equip: { guerreiro: { arma: 9, escudo: 'x' }, inventado: { arma: 2 }, mago: null, arqueira: { arma: 0, escudo: 0 } } });
+  assert.equal(v.gemas, 0); assert.deepEqual(v.equip, { guerreiro: { arma: 3, escudo: 0 } });
+  assert.equal(P.validar({ gemas: 42 }).gemas, 42); assert.deepEqual(P.novo().equip, {});
 });
