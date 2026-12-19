@@ -5,6 +5,7 @@ import { alcanca, criarBatalha, armar, lancar, passo, disponiveis, preverCaminho
 import { escolher } from '../js/ia.js';
 import * as P from '../js/progresso.js';
 import * as D from '../js/desafios.js';
+import * as M from '../js/metas.js';
 
 const CIMA = -Math.PI / 2;
 const dentro = (pol, x, y) => {
@@ -225,4 +226,50 @@ test('progresso: prêmio, treino, troca e dado salvo estragado', () => {
   assert.deepEqual(p.equipe, ['curandeira', 'mago', 'arqueira', 'guardia']);
   assert.deepEqual(P.validar({ equipe: ['x', 'guerreiro'], ouro: 'abc', estrelas: 5 }), P.novo());
   assert.equal(P.validar(p).niveis.mago, 2);
+});
+
+test('metas: contam derrubadas na mesma jogada, com o especial e no barril; a IA não mexe na contagem', () => {
+  const b = cena([['mago', 200, 400]], [['gosma', 200, 250], ['gosma', 250, 220], ['golem', 60, 60]]);
+  b.discos[1].hp = b.discos[2].hp = 1; lancar(b, 1, CIMA, .6); rodar(b);
+  assert.equal(b.marca.maisQuedas, 2); assert.equal(b.marca.especial, 0);
+  const c = cena([['guerreiro', 200, 400]], [['gosma', 200, 250], ['golem', 60, 60]]);
+  c.discos[1].hp = 1; c.energia = 100; armar(c); lancar(c, 1, CIMA, .6); rodar(c);
+  assert.equal(c.marca.especial, 1);
+  const e = cena([['guerreiro', 200, 400]], [['gosma', 250, 200], ['golem', 60, 60]], [['barril', 200, 250, 17]]);
+  e.discos[1].hp = 1; lancar(e, 1, CIMA, .6); rodar(e);
+  assert.equal(e.obs[0].vivo, false); assert.equal(e.marca.armadilha, 1); assert.equal(e.barril, false);
+  const k = clonar(e); k.marca.quedas = 9; k.marca.armadilha = 5; assert.equal(e.marca.armadilha, 1); assert.notEqual(e.marca.quedas, 9);
+});
+test('metas: toda fase tem três possíveis e o ouro de cada uma sai uma vez só', () => {
+  assert.equal(FASES.length, 30);
+  FASES.forEach((f, i) => {
+    const ms = M.metasDaFase(i), obs = new Set(f.obs.map(o => o[0]));
+    assert.equal(ms.length, 3);
+    assert.deepEqual(ms.map(m => m.tipo).slice(0, 2), ['combo', 'rodadas']);
+    for (const m of ms) {
+      assert.ok(m.texto.length > 10 && m.texto.length <= 52, m.texto);
+      if (!m.final) assert.ok(m.curto, 'recado curto: ' + m.texto);
+      if (m.tipo === 'combo') assert.ok(m.n >= 3 && m.n <= 8);
+      if (m.tipo === 'rodadas') assert.ok(m.n >= 2 && m.n <= 20);
+      if (m.tipo === 'vida') assert.ok(m.n >= 5 && m.n <= 100);
+      if (m.tipo === 'duplo') assert.ok(f.ini.length >= 2);
+      if (m.tipo === 'armadilha') assert.ok(obs.has('espinho') || obs.has('barril'), `fase ${i + 1} sem armadilha`);
+    }
+  });
+  const tudo = fim => ({ fim, maiorCombo: 99, rodada: 1, marca: { maisQuedas: 9, especial: 9, armadilha: 9 }, discos: [{ time: HEROI, hp: 10, hpMax: 10 }] });
+  for (const i of [0, 9, 29]) {
+    const tipos = M.metasDaFase(i).map(m => m.final);
+    assert.deepEqual(M.conferir(tudo(''), i), tipos.map(f => !f), 'sem vitória, as metas do fim não contam');
+    const p = P.novo(), r = M.premiarMetas(p, i, tudo('vitoria'));
+    assert.equal(r.ouro, 3 * M.premioMeta(i)); assert.equal(p.ouro, r.ouro); assert.equal(p.metas[i], 7);
+    assert.ok(r.lista.every(m => m.nova && m.feita));
+    const de2 = M.premiarMetas(p, i, tudo('vitoria'));
+    assert.equal(de2.ouro, 0); assert.ok(de2.lista.every(m => !m.nova && m.feita));
+  }
+  const p = P.novo(), meio = { ...tudo('vitoria'), maiorCombo: 0 };
+  assert.equal(M.premiarMetas(p, 4, meio).ouro, 2 * M.premioMeta(4)); assert.equal(p.metas[4], 6);
+  assert.equal(M.premiarMetas(p, 4, tudo('vitoria')).ouro, M.premioMeta(4)); // só a que faltava
+  assert.deepEqual(P.validar({ metas: [7, 9, -1, 'x', 2.7] }).metas.slice(0, 6), [7, 7, 0, 0, 2, 0]);
+  assert.equal(P.validar({}).metas.length, 30);
+  assert.equal(M.premioMeta(0), 30); assert.equal(M.premioMeta(29), 145);
 });

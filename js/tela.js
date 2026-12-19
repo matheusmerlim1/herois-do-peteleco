@@ -342,7 +342,7 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     armar() { if (pausado || !b || !armar(b)) return false; mira = null; tocar(b.armado ? 'furia' : 'clique'); aoMudar(); return true; },
     iniciar() { if (!b || pausado || !iniciar(b)) return false; pega = null; tocar('lancar', .5); aoMudar(); return true; },
     get arrumando() { return arrumando(); }, get formacao() { return vivos(b, HEROI).map(d => [Math.round(d.x), Math.round(d.y)]); },
-    comecar, escolherHeroi, efeitos(v) { fortes = v; }, pausar(v) { pausado = v; mira = puxo = null; }, parar() { rodando = false; b = null; },
+    comecar, escolherHeroi, efeitos(v) { fortes = v; }, pausar(v) { pausado = v; mira = puxo = null; }, parar() { rodando = false; b = null; canvas.width = canvas.height = 0; if (fundo) fundo.width = fundo.height = 0; pintado = ''; }, // devolve a memória do campo à trilha
     get estado() { return b; }, get selecionado() { return sel; }, minhaVez,
     // posição de um disco na página, em px (usada nos testes de toque)
     naPagina(id) { const d = doDisco(id), q = canvas.getBoundingClientRect(); return { x: q.left + ox + d.x * esc, y: q.top + oy + d.y * esc, esc }; },

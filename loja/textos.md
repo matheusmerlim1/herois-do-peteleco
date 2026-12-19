@@ -22,6 +22,9 @@ Guerreiro, curandeira, arqueira, guardiã, mago, feiticeira do gelo, ladino e ba
 ★ ESTRATÉGIA ANTES DA LUTA
 Antes de cada fase, arrume seus heróis no campo e escolha quem vai primeiro.
 
+★ METAS EM CADA FASE
+Cada fase tem três metas, como fazer um combo de 5 golpes, vencer em poucas rodadas ou derrubar dois monstros de uma vez. Cumpra e ganhe ouro extra.
+
 ★ DESAFIOS DIÁRIOS
 Três lutas novas todo dia, em níveis Fácil, Médio e Difícil, com prêmio maior que o das fases. O jogo mostra o nível do seu time e o nível necessário para cada desafio.
 

@@ -3,7 +3,7 @@
 Jogo de celular: arraste o disco de um herói na direção desejada e solte contra os discos dos monstros.
 O disco ricocheteia nas paredes, e cada golpe seguido aumenta o combo. São 30 fases em trilha
 (bosque, cripta, vulcão, pico gelado, castelo e recife), 8 heróis, 22 monstros (6 chefes) e 5 obstáculos.
-Todo dia saem 3 desafios novos (fácil, médio e difícil), com prêmio maior e nível de time recomendado. Arte, sons e regras próprios.
+Todo dia saem 3 desafios novos (fácil, médio e difícil), com prêmio maior e nível de time recomendado. Cada fase tem 3 metas (combo, rodadas, derrubar 2 numa jogada, especial, armadilha ou vida da equipe) que pagam ouro extra na primeira vez. Arte, sons e regras próprios.
 
 | Herói | Efeito |
 |---|---|
@@ -28,6 +28,7 @@ Todo dia saem 3 desafios novos (fácil, médio e difícil), com prêmio maior e 
 - `js/fisica.js`, `js/batalha.js`, `js/ia.js`: regras, sem nada de tela. `js/tela.js` e `js/arte.js` desenham.
 - `npm test`: regras. `node tests/tela.mjs [pasta] [largura] [altura]`: joga no Chrome como celular e salva capturas.
 - `npm run balanco`: simula partidas e mostra a taxa de vitória de cada fase. Rodar ao mudar `dados.js`.
+- `js/metas.js`: metas de cada fase. Os números saem de partidas simuladas; `node ferramentas/balanco-metas.js [partidas] [fases] [semente]` mostra quantas vitórias cumprem cada meta.
 - `js/desafios.js`: desafios do dia (sorteados pela data). `node ferramentas/balanco-desafios.js` mede a taxa de vitória com o time no nível pedido e 2 abaixo.
 - `npm test` também confere que nenhuma fase ou desafio tem obstáculos fechando a passagem até os monstros.
 - `bash android/gerar-apk.sh`: gera o APK (sem Gradle). Antes, subir `version` no `package.json`.

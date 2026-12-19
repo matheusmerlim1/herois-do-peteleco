@@ -9,7 +9,12 @@ const texto = t => `[...document.querySelectorAll('button')].find(b=>b.checkVisi
 const naJanela = t => `[...document.querySelectorAll('#janela button')].find(b=>b.textContent.trim()==='${t}')`;
 const ate = async (cond, seg) => { for (let i = 0; i < seg * 10; i++) { if (await n.js(cond)) return; await espera(100); } assert.fail('demorou: ' + cond); };
 try {
-  await clicar(`document.querySelectorAll('.no')[0]`); await clicar(texto('Jogar')); await espera(400);
+  await clicar(`document.querySelectorAll('.no')[0]`);
+  // a ficha da fase mostra as três metas, com o prêmio de cada uma
+  assert.equal(await n.js(`document.querySelectorAll('#janela .metas li').length`), 3);
+  assert.match(await n.js(`document.querySelector('#janela .metas').textContent`), /combo de 3 golpes.*30/);
+  await foto('ficha');
+  await clicar(texto('Jogar')); await espera(400);
   // puxão curto cancela
   let q = await n.js(`jogo.tela.naPagina(1)`);
   await n.puxar(q.x, q.y, q.x + 3, q.y + 6); await n.toque('touchEnd'); await espera(100);
@@ -31,16 +36,25 @@ try {
   assert.equal(await n.js(`JSON.parse(localStorage['peteleco-v1']).musica`), false); await clicar(texto('Pronto'));
   assert.equal(await n.js(`document.querySelector('#janela').open`), false);
   // pausa congela e continua
-  await clicar(`document.querySelector('#pausar')`); await foto('pausa'); await clicar(texto('Continuar'));
+  await clicar(`document.querySelector('#pausar')`); await foto('pausa');
+  assert.equal(await n.js(`document.querySelectorAll('#janela .metas li').length`), 3, 'a pausa mostra as metas');
+  await clicar(texto('Continuar'));
   // vence: deixa os monstros por um fio e joga até acabar
-  await n.js(`jogo.tela.estado.discos.forEach(d=>{if(d.time)d.hp=1;else d.hp=d.hpMax=900})`);
+  await n.js(`jogo.tela.estado.discos.forEach(d=>{if(d.time)d.hp=1;else d.hp=d.hpMax=900});jogo.tela.estado.maiorCombo=50`);
+  let recado = false;
   for (let i = 0; i < 25 && !(await n.js(`jogo.tela.estado.fim`)); i++) {
     if (!(await n.js(`jogo.tela.minhaVez()`))) { await espera(300); i--; continue; }
     const t = await n.js(`(()=>{const b=jogo.tela.estado,d=b.discos.find(x=>x.id===jogo.tela.selecionado),m=b.discos.filter(x=>x.vivo&&x.time)[0],p=jogo.tela.naPagina(d.id),a=Math.atan2(m.y-d.y,m.x-d.x);return{...p,ax:p.x+Math.cos(a)*118*p.esc,ay:p.y+Math.sin(a)*118*p.esc}})()`);
     await n.puxar(t.x, t.y, t.ax, t.ay); await n.toque('touchEnd'); await espera(300);
+    recado ||= await n.js(`document.querySelector('#dica').textContent.startsWith('Meta cumprida: combo de 3 golpes!')`);
   }
+  assert.ok(recado, 'avisa a meta cumprida no meio da luta');
   await ate(`document.querySelector('#janela').open`, 10); await foto('vitoria');
   assert.equal(await n.js(`document.querySelector('#j-titulo').textContent`), 'Vitória!');
+  // a meta do combo foi paga junto com a vitória e ficou salva
+  assert.equal(await n.js(`document.querySelectorAll('#janela .metas li.nova').length>=1`), true);
+  assert.equal(await n.js(`JSON.parse(localStorage['peteleco-v1']).metas[0]&1`), 1);
+  await foto('vitoria-metas');
   await clicar(texto('Próxima fase')); assert.match(await n.js(`document.querySelector('#j-titulo').textContent`), /^2\./);
   await clicar(texto('Voltar'));
   // ouro vira treino e o progresso fica salvo

@@ -5,7 +5,7 @@ export const NIVEL_MAX = 15;
 export const custo = nivel => 60 + 50 * (nivel - 1);
 const INICIAIS = ['guerreiro', 'curandeira', 'arqueira', 'guardia'];
 
-export const novo = () => ({ fase: 0, estrelas: FASES.map(() => 0), ouro: 0,
+export const novo = () => ({ fase: 0, estrelas: FASES.map(() => 0), metas: FASES.map(() => 0), ouro: 0,
   niveis: Object.fromEntries(INICIAIS.map(h => [h, 1])), equipe: [...INICIAIS], som: true, musica: true, vibrar: true, efeitos: true, formacao: null, desafios: null });
 
 export function validar(p) {
@@ -14,6 +14,7 @@ export function validar(p) {
   const int = (v, a, b) => Math.max(a, Math.min(b, Math.floor(Number(v)) || 0));
   n.fase = int(p.fase, 0, FASES.length);
   n.estrelas = FASES.map((_, i) => int(p.estrelas?.[i], 0, 3));
+  n.metas = FASES.map((_, i) => int(p.metas?.[i], 0, 7)); // uma marca por meta cumprida
   n.ouro = int(p.ouro, 0, 1e7);
   for (const h in HEROIS) if (p.niveis?.[h]) n.niveis[h] = int(p.niveis[h], 1, NIVEL_MAX);
   const eq = Array.isArray(p.equipe) ? [...new Set(p.equipe)].filter(h => n.niveis[h]) : [];

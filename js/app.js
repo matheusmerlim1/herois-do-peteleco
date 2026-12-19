@@ -6,6 +6,7 @@ import { disco, obstaculo, mapaSVG, pontoMapa } from './arte.js';
 import * as P from './progresso.js';
 import * as som from './som.js';
 import * as D from './desafios.js';
+import * as M from './metas.js';
 
 const $ = s => document.querySelector(s);
 let p = P.carregar(), atual = { i: 0 }; // atual: fase da trilha { i } ou desafio { d, equipe }
@@ -71,7 +72,10 @@ function desenharMapa() {
   const n = FASES.length, alt = pontoMapa(0, n).y + 130, { fundo, enfeites } = mapaSVG(n, alt), mapa = $('#mapa');
   soltarImagens(mapa);
   mapa.style.height = alt + 'px';
-  mapa.innerHTML = `<svg class="terreno" aria-hidden="true" viewBox="0 0 100 ${alt}" preserveAspectRatio="none">${fundo}</svg>${enfeites}`;
+  // o chão vai em pedaços de 600 px: uma imagem só, de quase 5000 px, o celular às vezes não consegue pintar inteira
+  const pedacos = Array.from({ length: Math.ceil(alt / 600) }, (_, k) =>
+    `<svg class="terreno" aria-hidden="true" viewBox="0 ${k * 600} 100 601" preserveAspectRatio="none" style="top:${k * 600}px">${fundo}</svg>`);
+  mapa.innerHTML = pedacos.join('') + enfeites;
   REGIOES.forEach((r, g) => {
     const d = el('div', { className: 'regiao' }, el('span', {}, r.nome));
     d.style.top = pontoMapa(g * 5, n).y + 76 + 'px'; mapa.append(d);
@@ -99,8 +103,30 @@ function abrirFase(i) {
   for (const t of new Set(f.obs.map(o => o[0]))) lista.append(el('li', {}, el('b', {}, OBSTACULOS[t].nome + ': '), OBSTACULOS[t].resumo));
   const premio = f.libera && !p.niveis[f.libera] ? [el('p', {}, 'Prêmio: novo herói, ', el('b', {}, HEROIS[f.libera].classe), '.')] : [];
   abrir(`${i + 1}. ${f.nome}`, [estrelas(p.estrelas[i]), el('div', { className: 'ficha' }, cv, lista), ...premio,
+    listaMetas(M.metasDaFase(i).map((m, k) => ({ texto: m.texto, feita: !!(p.metas[i] & 1 << k) })), i),
     botoes(botao('Jogar', () => { fechar(); jogar(i); }), botao('Voltar', fechar, 'fraco'))]);
   miniatura(cv, f, i);
+}
+
+// Metas da fase: cumpridas ganham ✓; as que ainda pagam mostram o prêmio
+function listaMetas(lista, i, titulo = 'Metas') {
+  const pr = M.premioMeta(i);
+  return el('div', { className: 'metas' }, el('h3', {}, titulo), el('ul', {}, ...lista.map(m => el('li', { className: m.nova ? 'nova' : m.feita ? 'feita' : '' },
+    el('span', { className: 'marca', 'aria-hidden': 'true' }, m.feita || m.nova ? '✓' : ''),
+    el('span', { className: 'so-leitor' }, m.nova ? 'Cumprida agora: ' : m.feita ? 'Já cumprida: ' : 'A cumprir: '),
+    el('span', {}, m.texto),
+    m.nova ? el('b', {}, el('span', { className: 'moeda' }), ` +${pr}`) : m.feita ? '' : el('small', {}, el('span', { className: 'moeda' }), ` ${pr}`)))));
+}
+let avisadas = []; // metas que já viraram recado nesta luta
+function avisarMetas(b) {
+  if (atual.d || b.fim) return;
+  const feitas = M.conferir(b, atual.i);
+  M.metasDaFase(atual.i).forEach((m, k) => {
+    if (!feitas[k] || avisadas[k] || m.final) return;
+    avisadas[k] = true;
+    if (p.metas[atual.i] & 1 << k) return; // já paga antes: sem festa
+    som.tocar('furia'); dizer(`Meta cumprida: ${m.curto}! Vença a luta para ganhar o ouro.`);
+  });
 }
 
 // ---------- heróis ----------
@@ -144,7 +170,7 @@ const por = (e, t) => { if (e.textContent !== t) e.textContent = t; };
 
 const jogar = i => lutar({ i });
 function lutar(a) {
-  atual = a;
+  atual = a; avisadas = [];
   const { d } = a, i = a.i ?? 0, fase = d ? d.fase : FASES[i], equipe = d ? a.equipe : p.equipe;
   som.musica(fase.regiao); som.acordar();
   if (janela.open) fechar();
@@ -161,6 +187,7 @@ function lutar(a) {
 }
 function atualizarBatalha() {
   const b = tela.estado; if (!b) return;
+  avisarMetas(b);
   const meu = b.vez === HEROI, pode = disponiveis(b, HEROI);
   if (tela.arrumando) { // antes da luta
     por($('#b-vez'), 'Arrume sua equipe'); $('#b-vez').classList.remove('deles'); por($('#b-rodada'), '');
@@ -205,7 +232,11 @@ function pausar() {
   if (!tela.estado || tela.estado.fim || janela.open) return;
   tela.pausar(true);
   const seguir = () => tela.pausar(false);
-  abrir('Pausa', [botoes(botao('Continuar', dispensar), botao('Recomeçar a fase', () => lutar(atual), 'fraco'),
+  const metas = atual.d ? [] : [listaMetas(M.metasDaFase(atual.i).map((m, k) => {
+    const ja = !!(p.metas[atual.i] & 1 << k), agora = !m.final && M.conferir(tela.estado, atual.i)[k];
+    return { texto: m.texto + (agora && !ja ? ' (cumprida, falta vencer)' : ''), feita: ja };
+  }), atual.i)];
+  abrir('Pausa', [...metas, botoes(botao('Continuar', dispensar), botao('Recomeçar a fase', () => lutar(atual), 'fraco'),
     botao(atual.d ? 'Sair para os desafios' : 'Sair para a trilha', () => { fechar(); sair(); }, 'fraco'))], seguir);
 }
 function terminarDesafio(b) {
@@ -225,8 +256,8 @@ function terminar(b) {
   const ir = fn => () => { fechar(); fn(); };
   som.tocar(ganhou ? 'vitoria' : 'derrota');
   if (ganhou) {
-    const g = P.premiar(p, i, p.equipe.length - vivos(b, HEROI).length); salvar();
-    corpo.append(estrelas(g.est), el('p', {}, el('span', { className: 'moeda' }), ` +${g.ouro} de ouro`));
+    const g = P.premiar(p, i, p.equipe.length - vivos(b, HEROI).length), mt = M.premiarMetas(p, i, b); salvar();
+    corpo.append(estrelas(g.est), el('p', {}, el('span', { className: 'moeda' }), ` +${g.ouro + mt.ouro} de ouro`), listaMetas(mt.lista, i));
     if (b.maiorCombo > 1) corpo.append(el('p', {}, `Maior combo: ${b.maiorCombo} golpes`));
     if (g.est < 3) corpo.append(el('p', {}, 'Para três estrelas, vença sem perder nenhum herói.'));
     if (g.liberou) {

@@ -21,14 +21,15 @@ function disco(b, tipo, time, x, y, nivel) {
 
 export function criarBatalha(fase, equipe, niveis = {}) {
   const b = { proxId: 1, discos: [], arena: ARENAS[fase.arena], nivel: fase.nivel, vez: HEROI, fase: 'mirar',
-    rodada: 1, jogadas: 0, fim: '', combo: 0, maiorCombo: 0, lancado: 0, energia: 0, armado: false, toques: {}, ev: [], mudo: false,
+    rodada: 1, jogadas: 0, fim: '', combo: 0, maiorCombo: 0, lancado: 0, energia: 0, armado: false, toques: {}, ev: [], mudo: false, barril: false,
+    marca: { quedas: 0, maisQuedas: 0, especial: 0, armadilha: 0 }, // para as metas da fase
     obs: fase.obs.map(([tipo, x, y, r]) => ({ tipo, x, y, r, vivo: true })) };
   equipe.forEach((t, i) => disco(b, t, HEROI, ...POSICOES[i], niveis[t] || 1));
   fase.ini.forEach(([t, x, y]) => disco(b, t, MONSTRO, x, y, fase.nivel));
   return b;
 }
 
-export const clonar = b => ({ ...b, mudo: true, ev: [], toques: { ...b.toques },
+export const clonar = b => ({ ...b, mudo: true, ev: [], toques: { ...b.toques }, marca: { ...b.marca },
   discos: b.discos.map(d => ({ ...d })), obs: b.obs.map(o => ({ ...o })) });
 
 const avisar = (b, t, dados) => { if (!b.mudo) b.ev.push({ t, ...dados }); };
@@ -137,7 +138,7 @@ export function lancar(b, id, ang, forca) {
   if (d.agiu) pode.forEach(x => { x.agiu = false; }); // todos já jogaram: recomeça o rodízio
   const v = VMAX * d.vel * Math.max(.1, Math.min(1, forca));
   d.vx = Math.cos(ang) * v; d.vy = Math.sin(ang) * v;
-  d.agiu = true; b.lancado = id; b.combo = 0; b.toques = {}; b.fase = 'movendo'; b.jogadas++;
+  d.agiu = true; b.lancado = id; b.combo = 0; b.toques = {}; b.fase = 'movendo'; b.jogadas++; b.marca.quedas = 0;
   avisar(b, 'lancar', { id, forca });
   if (b.armado && b.vez === HEROI) usarEspecial(b, d);
   return true;
@@ -170,6 +171,14 @@ function ferir(b, d, q, modo, atraso = 0) {
     return;
   }
   d.hp = 0; d.vivo = false; d.vx = d.vy = 0;
+  if (d.time === MONSTRO) {
+    const m = b.marca;
+    if (b.vez === HEROI) {
+      m.maisQuedas = Math.max(m.maisQuedas, ++m.quedas);
+      if (b.discos.some(x => x.especial && x.time === HEROI)) m.especial++;
+    }
+    if (modo === 'espinho' || b.barril) m.armadilha++;
+  }
   avisar(b, 'morte', { id: d.id, x: d.x, y: d.y, atraso });
 }
 
@@ -194,7 +203,7 @@ function explodir(b, x, y, raio, q, time) {
   }
   for (const o of b.obs) if (o.vivo && o.tipo === 'barril' && Math.hypot(o.x - x, o.y - y) < raio + o.r) estourar(b, o);
 }
-function estourar(b, o) { o.vivo = false; explodir(b, o.x, o.y, 88, 18 + 3 * b.nivel, null); }
+function estourar(b, o) { o.vivo = false; const antes = b.barril; b.barril = true; explodir(b, o.x, o.y, 88, 18 + 3 * b.nivel, null); b.barril = antes; }
 
 function tocarAliado(b, d, aliado) {
   if (!['cura', 'escudo', 'furia'].includes(d.efeito) || !primeira(b, `a${d.id}-${aliado.id}`)) return;
