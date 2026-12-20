@@ -1,6 +1,7 @@
-// Desenho dos discos e do cenário, tudo em vetor (nenhuma imagem externa).
+// Desenho dos discos e do cenário. O personagem de cada disco vem de discos/herois ou discos/monstros (PNG);
+// os retratos em vetor daqui são o desenho original, usado quando falta a imagem.
 // Os retratos usam um círculo de raio 100 centrado em 0,0.
-import { HEROIS } from './dados.js';
+import { HEROIS, INIMIGOS } from './dados.js';
 
 const T = '#24161c'; // contorno
 // A luz vem sempre de cima, à esquerda: cada forma ganha sombra embaixo à direita e brilho na
@@ -276,6 +277,29 @@ const guardar = (chave, w, pintar) => {
   return cv;
 };
 
+// ---------- imagens dos personagens ----------
+export const arquivoDisco = tipo => `discos/${HEROIS[tipo] ? 'herois' : 'monstros'}/${tipo}.png`;
+const imagens = new Map();
+const carregadas = Promise.all([...Object.keys(HEROIS), ...Object.keys(INIMIGOS)].map(tipo => new Promise(pronto => {
+  const i = new Image();
+  i.onload = () => { imagens.set(tipo, i); pronto(); };
+  i.onerror = pronto; // sem a imagem, fica o desenho original
+  i.src = new URL('../' + arquivoDisco(tipo), import.meta.url).href;
+})));
+let abriu = false;
+// Na internet lenta o jogo abre sem esperar mais; as imagens entram quando chegarem.
+export const discosProntos = Promise.race([carregadas, new Promise(r => setTimeout(r, 2500))]).then(() => { abriu = true; });
+carregadas.then(() => { if (abriu) { guardados.clear(); dispatchEvent(new Event('imagens-perdidas')); } });
+
+// O quadro da imagem é o quadrado do disco, de -101 a 101.
+export function original(c, tipo) { c.save(); c.translate(0, -4); c.scale(.96, .96); c.shadowColor = 'transparent'; RETRATOS[tipo](c); c.restore(); }
+function personagem(c, tipo) {
+  const i = imagens.get(tipo);
+  if (!i) return original(c, tipo);
+  const k = 202 / Math.max(i.naturalWidth, i.naturalHeight), w = i.naturalWidth * k, h = i.naturalHeight * k;
+  c.imageSmoothingQuality = 'high'; c.drawImage(i, -w / 2, -h / 2, w, h);
+}
+
 // Disco pronto num canvas quadrado. Aro verde inteiro = herói; aro vermelho em gomos = monstro.
 // camada: 'base' (aro e fundo), 'cima' (personagem, que passa por cima do aro) ou tudo.
 export function disco(tipo, px, apagado = false, camada = '') {
@@ -303,9 +327,7 @@ export function disco(tipo, px, apagado = false, camada = '') {
     if (camada !== 'base') {
       // embaixo o recorte segue o disco; em cima fica aberto, e chifres, chapéus e coroas saltam do aro
       c.save(); c.beginPath(); c.rect(-101, -101, 202, 92); c.arc(0, 0, 81, -.11, Math.PI + .11); c.closePath(); c.clip();
-      c.translate(0, -4); c.scale(.96, .96);
-      c.shadowColor = 'transparent';
-      RETRATOS[tipo](c); c.restore();
+      personagem(c, tipo); c.restore();
       c.save(); c.beginPath(); c.arc(0, 0, 81, 0, 7); c.clip(); // penumbra embaixo, onde entra o número
       const g = c.createLinearGradient(0, 10, 0, 82); g.addColorStop(0, 'rgba(24,6,34,0)'); g.addColorStop(1, 'rgba(24,6,34,.72)'); c.fillStyle = g; c.fillRect(-90, 10, 180, 80); c.restore();
     }

@@ -23,6 +23,7 @@ fi
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/assets/jogo" "$T/res/mipmap-xxxhdpi" "$T/cls" "$T/dex" "$T/mod/manifest" "$T/mod/dex"
 cp -r index.html manifest.webmanifest css js fontes icones "$T/assets/jogo/"
+mkdir "$T/assets/jogo/discos" && cp -r discos/herois discos/monstros "$T/assets/jogo/discos/"
 sed -i '/<!-- so-web -->/,/<!-- \/so-web -->/d' "$T/assets/jogo/index.html"
 cp icones/icone-192.png "$T/res/mipmap-xxxhdpi/icone.png"
 grep -v -e 'permission.INTERNET' -e 'INSTALL_PACKAGES' -e 'UPDATE_PACKAGES' android/AndroidManifest.xml > "$T/AndroidManifest.xml"

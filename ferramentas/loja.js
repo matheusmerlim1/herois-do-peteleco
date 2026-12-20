@@ -37,7 +37,7 @@ try {
 
   // destaque 1024×500: discos dos heróis sobre o fundo do bosque, com o nome do jogo
   await n.cmd('Emulation.setDeviceMetricsOverride', { width: 1024, height: 500, deviceScaleFactor: 1, mobile: false });
-  const d = await n.js(`import('/js/arte.js').then(async a=>{await document.fonts.load("120px 'Lilita One'");
+  const d = await n.js(`import('/js/arte.js').then(async a=>{await a.discosProntos;await document.fonts.load("120px 'Lilita One'");
     const c=document.createElement('canvas');c.width=1024;c.height=500;const x=c.getContext('2d');
     const g=x.createLinearGradient(0,0,0,500);g.addColorStop(0,'#3d7a52');g.addColorStop(1,'#1f4430');x.fillStyle=g;x.fillRect(0,0,1024,500);
     x.fillStyle='rgba(255,240,200,.07)';for(let i=0;i<40;i++){x.beginPath();x.arc((i*197)%1024,(i*131)%500,8+(i*7)%30,0,7);x.fill();}

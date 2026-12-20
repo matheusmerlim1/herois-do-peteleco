@@ -24,6 +24,7 @@ Todo dia saem 3 desafios novos (fácil, médio e difícil), com prêmio maior e 
 
 ## Desenvolver
 
+- `discos/herois` e `discos/monstros`: a imagem do personagem de cada disco (PNG com fundo transparente). Para mudar o desenho, troque o arquivo mantendo o nome; o jogo põe o aro, o fundo, a vida e a sombra. `node ferramentas/discos.js` refaz `discos/completos` e `discos/folha.png` e recria o original do que faltar. Detalhes em `discos/LEIA-ME.md`.
 - `js/dados.js`: heróis, monstros, arenas e fases. É aqui que se cria fase nova.
 - `js/fisica.js`, `js/batalha.js`, `js/ia.js`: regras, sem nada de tela. `js/tela.js` e `js/arte.js` desenham.
 - `npm test`: regras. `node tests/tela.mjs [pasta] [largura] [altura]`: joga no Chrome como celular e salva capturas.

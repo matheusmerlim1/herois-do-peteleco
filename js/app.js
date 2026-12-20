@@ -2,7 +2,7 @@
 import { FASES, HEROIS, INIMIGOS, OBSTACULOS, REGIOES } from './dados.js';
 import { HEROI, CHEIA, atributo, disponiveis, vivos } from './batalha.js';
 import { criarTela, miniatura } from './tela.js';
-import { disco, obstaculo, mapaSVG, pontoMapa } from './arte.js';
+import { disco, discosProntos, obstaculo, mapaSVG, pontoMapa } from './arte.js';
 import * as P from './progresso.js';
 import * as som from './som.js';
 import * as D from './desafios.js';
@@ -471,6 +471,9 @@ if (window.App) {
 som.ajustar(p); tela.efeitos(p.efeitos);
 document.querySelector('.ic-gema').innerHTML = gema(20);
 document.fonts.load("20px 'Lilita One'");
-atualizar(); irParaAtual();
+discosProntos.then(() => {
+  atualizar(); irParaAtual();
+  addEventListener('imagens-perdidas', () => { if ($('#batalha').hidden) atualizar(); }); // imagens que chegaram depois
+});
 window.jogo = { tela, jogar, lutar, desafios: desafiosDeHoje }; // usado pelos testes de tela
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.endsWith('.local')) navigator.serviceWorker.register('sw.js').catch(() => {});

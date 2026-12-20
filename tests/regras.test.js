@@ -1,4 +1,5 @@
 import test from 'node:test';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { FASES, ARENAS, HEROIS, INIMIGOS, POSICOES } from '../js/dados.js';
 import { alcanca, criarBatalha, armar, lancar, passo, disponiveis, preverCaminho, clonar, HEROI, MONSTRO, ZONA, posicionar, trocar, arrumar, iniciar } from '../js/batalha.js';
@@ -344,4 +345,15 @@ test('equipamento dá mais ataque e vida na batalha, e o save estragado é limpo
   const v = P.validar({ gemas: -5, equip: { guerreiro: { arma: 9, escudo: 'x' }, inventado: { arma: 2 }, mago: null, arqueira: { arma: 0, escudo: 0 } } });
   assert.equal(v.gemas, 0); assert.deepEqual(v.equip, { guerreiro: { arma: 3, escudo: 0 } });
   assert.equal(P.validar({ gemas: 42 }).gemas, 42); assert.deepEqual(P.novo().equip, {});
+});
+
+test('discos: cada personagem tem imagem PNG quadrada, com transparência e leve', () => {
+  for (const [pasta, lista] of [['herois', HEROIS], ['monstros', INIMIGOS]]) for (const tipo in lista) {
+    const f = fs.readFileSync(new URL(`../discos/${pasta}/${tipo}.png`, import.meta.url));
+    assert.equal(f.toString('latin1', 1, 4), 'PNG', `${tipo}: não é PNG`);
+    const w = f.readUInt32BE(16), h = f.readUInt32BE(20);
+    assert.ok(w === h && w >= 256 && w <= 1024, `${tipo}: ${w}×${h}`);
+    assert.ok([4, 6].includes(f[25]) || f.includes('tRNS'), `${tipo}: sem fundo transparente`);
+    assert.ok(f.length < 1.5e6, `${tipo}: arquivo pesado demais para o celular`);
+  }
 });
