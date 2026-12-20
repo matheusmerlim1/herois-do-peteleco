@@ -259,13 +259,13 @@ const RETRATOS = {
 };
 
 // fundo do retrato de cada monstro
-const FUNDO = { gosma: '#23452a', goblin: '#5a3c22', orc: '#6b2d22', morcego: '#d5a13f', aranha: '#b7b24a', esqueleto: '#3b3f63',
-  xama: '#31554d', golem: '#593222', diabrete: '#3a2140', reigosma: '#35255c', rainha: '#22243f', dragao: '#2b1c33',
-  lobo: '#27496e', boneco: '#3f7fae', cavaleiro: '#4a2433', besteiro: '#5a4630', yeti: '#1f3f66', reisombrio: '#4b1f4f',
-  caranguejo: '#1f5f7a', aguaviva: '#1d3f6e', baiacu: '#2f7f86', kraken: '#12304f' };
+const FUNDO = { gosma: '#7a3fb0', goblin: '#e0902c', orc: '#d8563a', morcego: '#ffd23c', aranha: '#b8d83a', esqueleto: '#4a56b8',
+  xama: '#8a3fa0', golem: '#e07a3a', diabrete: '#4a3a8a', reigosma: '#8a3fd0', rainha: '#2fa0a8', dragao: '#3a4a9a',
+  lobo: '#2a4a9a', boneco: '#2f8fe0', cavaleiro: '#8a3a6a', besteiro: '#e0a83a', yeti: '#1f3fa0', reisombrio: '#c03a7a',
+  caranguejo: '#2fb0d0', aguaviva: '#2a5ad0', baiacu: '#1fa8b0', kraken: '#1f6fa8' };
 
 export const ARO = { r: 89, w: 11 };
-const METAL = { heroi: ['#d9ff9a', '#5fdc42', '#1f7a34'], monstro: ['#ffb19a', '#ea3038', '#7a0f2c'] };
+const ARO_COR = { heroi: ['#7cf03c', '#35b03a'], monstro: ['#ff4a4a', '#b8183c'] };
 const guardados = new Map();
 const guardar = (chave, w, pintar) => {
   let cv = guardados.get(chave);
@@ -310,18 +310,15 @@ export function disco(tipo, px, apagado = false, camada = '') {
     c.translate(px / 2, px / 2); c.scale(px / 202, px / 202);
     if (camada !== 'cima') {
       bola(c, '#15090f', 0, 0, 100);
-      let g = c.createLinearGradient(-70, -80, 70, 85); METAL[heroi ? 'heroi' : 'monstro'].forEach((x, i) => g.addColorStop(i / 2, x));
-      c.lineWidth = ARO.w; c.strokeStyle = g; if (!heroi) c.setLineDash([ARO.r * Math.PI / 6 - 6, 6]);
-      c.beginPath(); c.arc(0, 0, ARO.r, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
-      c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(0, 0, ARO.r + 3.5, 3.3, 4.9); c.stroke();
+      // aro em dois tons chapados, com a sombra dura embaixo à direita
+      const [claro, escuro] = ARO_COR[heroi ? 'heroi' : 'monstro'], meio = (x, y) => { c.save(); c.beginPath(); c.arc(x, y, 101, 0, 7); c.clip(); };
+      const aro = k => { c.lineWidth = ARO.w; c.strokeStyle = k; if (!heroi) c.setLineDash([ARO.r * Math.PI / 6 - 6, 6]); c.beginPath(); c.arc(0, 0, ARO.r, 0, Math.PI * 2); c.stroke(); c.setLineDash([]); };
+      aro(escuro); meio(-22, -24); aro(claro); c.restore();
       c.save(); c.beginPath(); c.arc(0, 0, 81, 0, 7); c.clip();
       c.fillStyle = cor; c.fillRect(-100, -100, 200, 200);
-      c.fillStyle = 'rgba(255,255,255,.13)';
+      c.fillStyle = 'rgba(255,255,255,.16)';
       for (let i = 0; i < 9; i++) { const a = i * Math.PI / 4.5 + .2; c.beginPath(); c.moveTo(0, 6); c.arc(0, 6, 150, a, a + .32); c.fill(); }
-      g = c.createRadialGradient(-18, -30, 8, 0, 0, 92); g.addColorStop(0, 'rgba(255,244,190,.5)'); g.addColorStop(.5, 'rgba(255,244,190,0)'); g.addColorStop(1, 'rgba(24,4,44,.72)');
-      c.fillStyle = g; c.fillRect(-100, -100, 200, 200);
-      c.fillStyle = 'rgba(20,4,36,.3)'; // retícula de gibi no lado da sombra
-      for (let y = -80; y < 90; y += 9) for (let x = -80 + (y / 9 & 1) * 4.5; x < 90; x += 9) { const t = (x + y) / 150; if (t > .1) { c.beginPath(); c.arc(x, y, Math.min(3.6, t * 4.2), 0, 7); c.fill(); } }
+      c.beginPath(); c.arc(0, 0, 90, 0, 7); c.arc(-14, -14, 84, 0, 7, true); c.fillStyle = 'rgba(27,10,50,.3)'; c.fill('evenodd');
       c.restore();
     }
     if (camada !== 'base') {
@@ -329,7 +326,7 @@ export function disco(tipo, px, apagado = false, camada = '') {
       c.save(); c.beginPath(); c.rect(-101, -101, 202, 92); c.arc(0, 0, 81, -.11, Math.PI + .11); c.closePath(); c.clip();
       personagem(c, tipo); c.restore();
       c.save(); c.beginPath(); c.arc(0, 0, 81, 0, 7); c.clip(); // penumbra embaixo, onde entra o número
-      const g = c.createLinearGradient(0, 10, 0, 82); g.addColorStop(0, 'rgba(24,6,34,0)'); g.addColorStop(1, 'rgba(24,6,34,.72)'); c.fillStyle = g; c.fillRect(-90, 10, 180, 80); c.restore();
+      const g = c.createLinearGradient(0, 10, 0, 82); g.addColorStop(0, 'rgba(24,6,34,0)'); g.addColorStop(1, 'rgba(24,6,34,.5)'); c.fillStyle = g; c.fillRect(-90, 10, 180, 80); c.restore();
     }
   });
 }
