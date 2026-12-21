@@ -262,7 +262,8 @@ const RETRATOS = {
 const FUNDO = { gosma: '#7a3fb0', goblin: '#e0902c', orc: '#d8563a', morcego: '#ffd23c', aranha: '#b8d83a', esqueleto: '#4a56b8',
   xama: '#8a3fa0', golem: '#e07a3a', diabrete: '#4a3a8a', reigosma: '#8a3fd0', rainha: '#2fa0a8', dragao: '#3a4a9a',
   lobo: '#2a4a9a', boneco: '#2f8fe0', cavaleiro: '#8a3a6a', besteiro: '#e0a83a', yeti: '#1f3fa0', reisombrio: '#c03a7a',
-  caranguejo: '#2fb0d0', aguaviva: '#2a5ad0', baiacu: '#1fa8b0', kraken: '#1f6fa8' };
+  caranguejo: '#2fb0d0', aguaviva: '#2a5ad0', baiacu: '#1fa8b0', kraken: '#1f6fa8',
+  escorpiao: '#2f9a8a', mumia: '#7a4ab0', cacto: '#e8782c', farao: '#1f4fb0', nuvem: '#3a52b8', harpia: '#f0a83c', gargula: '#7a4a9a', tita: '#2a2f7a' };
 
 export const ARO = { r: 89, w: 11 };
 const ARO_COR = { heroi: ['#7cf03c', '#35b03a'], monstro: ['#ff4a4a', '#b8183c'] };
@@ -292,7 +293,7 @@ export const discosProntos = Promise.race([carregadas, new Promise(r => setTimeo
 carregadas.then(() => { if (abriu) { guardados.clear(); dispatchEvent(new Event('imagens-perdidas')); } });
 
 // O quadro da imagem é o quadrado do disco, de -101 a 101.
-export function original(c, tipo) { c.save(); c.translate(0, -4); c.scale(.96, .96); c.shadowColor = 'transparent'; RETRATOS[tipo](c); c.restore(); }
+export function original(c, tipo) { c.save(); c.translate(0, -4); c.scale(.96, .96); c.shadowColor = 'transparent'; RETRATOS[tipo]?.(c); c.restore(); }
 function personagem(c, tipo) {
   const i = imagens.get(tipo);
   if (!i) return original(c, tipo);
@@ -347,6 +348,8 @@ const CORES = [
   { fora: '#6f9dc0', fora2: '#557fa6', tufo: '#d9eef9', chao: '#cfe3ee', chao2: '#aecbdd', pedra: '#7fa6c2', pedra2: '#dff1fb', sombra: '#456884' },
   { fora: '#33244a', fora2: '#241838', tufo: '#6b4a93', chao: '#9a90a8', chao2: '#857a96', pedra: '#564a68', pedra2: '#8b7ba3', sombra: '#231a30' },
   { fora: '#1f7a94', fora2: '#17627a', tufo: '#5fd0d8', chao: '#f0dcb0', chao2: '#e0c690', pedra: '#6f98a6', pedra2: '#c6e0e6', sombra: '#36586a' },
+  { fora: '#dba544', fora2: '#c48a34', tufo: '#f6d684', chao: '#f5dda6', chao2: '#e3c283', pedra: '#c98f4a', pedra2: '#f2cd90', sombra: '#7a4a24' },
+  { fora: '#6f92e4', fora2: '#5476cc', tufo: '#dbe7ff', chao: '#e2e5f7', chao2: '#c6cbea', pedra: '#8a86c9', pedra2: '#dcdafc', sombra: '#4a4590' },
 ];
 const sorteio = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 const contorno = pol => { const q = new Path2D(); for (let i = 0; i < pol.length; i += 2) q.lineTo(pol[i], pol[i + 1]); q.closePath(); return q; };
@@ -367,6 +370,8 @@ export function cenario(c, regiao, pol, area, semente) {
     if (regiao === 2 && r() < .12) bola(c, '#ff8a34', x, yy, 1.8);
     if (regiao === 3 && r() < .5) bola(c, '#f4fbff', x - 3, yy - t * .5, t * .6, t * .34);
     if (regiao === 5 && r() < .2) { bola(c, 'rgba(225,250,255,.6)', x + 5, yy - t * .9, 2.8); bola(c, 'rgba(225,250,255,.45)', x + 1, yy - t * 1.4, 1.8); }
+    if (regiao === 6 && r() < .07) { traco(c, '#2f6a34', 8, `M${x} ${yy}v-17M${x} ${yy - 5}h7v-6`); traco(c, '#5fae4a', 4, `M${x} ${yy}v-17M${x} ${yy - 5}h7v-6`); }
+    if (regiao === 7 && r() < .4) { bola(c, 'rgba(255,255,255,.75)', x - 6, yy, t * .7, t * .45); bola(c, '#ffffff', x + 3, yy - 4, t * .7, t * .5); }
     if (regiao === 4 && r() < .08) { bola(c, 'rgba(190,90,255,.3)', x, yy, 5); bola(c, '#d79bff', x, yy, 2); }
   }
   // muro projeta sombra para fora
@@ -397,6 +402,13 @@ export function cenario(c, regiao, pol, area, semente) {
     if (i < 5) traco(c, 'rgba(255,255,255,.4)', 2.2, `M${x} ${y}q10-6 20 0t20 0`);
     else if (i < 8) { let d = ''; for (let j = 0; j < 10; j++) { const a = j * Math.PI / 5 - Math.PI / 2, v = j % 2 ? 3 : 8; d += `${j ? 'L' : 'M'}${(x + Math.cos(a) * v).toFixed(1)} ${(y + Math.sin(a) * v).toFixed(1)}`; } p(c, '#f08a5d', d + 'Z', 1.4); }
     else { bola(c, '#f7e6cf', x, y, 6, 5, 1.4); traco(c, '#c99a74', 1.2, `M${x} ${y - 4}V${y + 4}M${x - 3} ${y - 3}L${x - 3} ${y + 4}M${x + 3} ${y - 3}L${x + 3} ${y + 4}`); }
+  }
+  if (regiao === 6) for (let i = 0; i < 16; i++) { // ondas na areia
+    const x = r() * 370, y = 20 + r() * 580, d = `M${x} ${y}q14-8 28 0t28 0`; traco(c, 'rgba(150,94,36,.35)', 2.6, d); traco(c, 'rgba(255,250,220,.6)', 1.6, `M${x} ${y + 3}q14-8 28 0t28 0`);
+  }
+  if (regiao === 7) { // piso de nuvem com estrelas e raios gravados
+    for (let i = 0; i < 9; i++) { const x = 30 + r() * 340, y = 30 + r() * 560; c.globalAlpha = .55; bola(c, '#ffffff', x, y, 26, 9); bola(c, '#ffffff', x + 14, y - 6, 16, 8); c.globalAlpha = 1; }
+    for (let i = 0; i < 6; i++) { const x = 40 + r() * 320, y = 40 + r() * 530; traco(c, 'rgba(110,104,190,.45)', 3, `M${x} ${y}l-7 12h9l-6 13`); }
   }
   // poça de luz no meio, penumbra nos cantos e sombra do muro de cima e da esquerda
   let g = c.createRadialGradient(170, 250, 40, 200, 310, 380); g.addColorStop(0, 'rgba(255,248,208,.36)'); g.addColorStop(.45, 'rgba(255,248,208,0)'); g.addColorStop(1, 'rgba(48,12,62,.5)');
@@ -521,4 +533,8 @@ const ENFEITE = [
    `${chao}<path d="M-3 4V-34H3V4Z" fill="#5a3a2a" ${L}/><path d="M-10-34H10L6-24H-6Z" fill="#8b7ba3" ${L}/><path d="M0-60C12-48 9-36 0-35C-9-36-12-46-5-50C-4-46-1-48 0-60Z" fill="#a63be0" ${L}/><path d="M0-50C6-44 4-38 0-37C-4-38-5-42-1-44Z" fill="#f0b8ff"/>`],
   [`${chao}<path d="M-3 4L-4-20L-18-34M-4-20L2-40L-2-56M0-24L14-38L16-50" fill="none" stroke="${T}" stroke-width="11" stroke-linecap="round"/><path d="M-3 4L-4-20L-18-34M-4-20L2-40L-2-56M0-24L14-38L16-50" fill="none" stroke="#ff7f8a" stroke-width="6" stroke-linecap="round"/><path d="M-6 2L-6-20L-17-31M0-38L-3-54" fill="none" stroke="#ffc6ca" stroke-width="2" stroke-linecap="round"/>`,
    `${chao}<path d="M-22 4C-24-16-10-30 0-30C10-30 24-16 22 4Z" fill="#f6e0c2" ${L}/><path d="M0-28V2M-10-25L-12 2M10-25L12 2M-18-14L-20 2M18-14L20 2" fill="none" stroke="#c99a74" stroke-width="2.5" stroke-linecap="round"/><path d="M-26 5Q-14-2 0 3Q14-2 26 5Z" fill="#e9d29a"/>`],
+  [`${chao}<path d="M-6 4V-46C-6-56 6-56 6-46V4Z" fill="#4f9a45" ${L}/><path d="M-6-14H-18V-32C-18-38-10-38-10-32V-22H-6ZM6-20H18V-40C18-46 10-46 10-40V-28H6Z" fill="#4f9a45" ${L}/><path d="M5 2V-46C5-51 2-52 1-52V2Z" fill="#2f6a34"/><path d="M-3-44V-4" stroke="#a5dd7c" stroke-width="2.4" stroke-linecap="round"/><circle cx="0" cy="-54" r="4.5" fill="#ff5a8a" ${L}/>`,
+   `${chao}<path d="M-28 4L0-48L28 4Z" fill="#e8b95c" ${L}/><path d="M0-46L27 3H8Z" fill="#a86f2c"/><path d="M-18-14H6M-10-28H3M-24-2H9" fill="none" stroke="#a86f2c" stroke-width="2.4" stroke-linecap="round"/>`],
+  [`<ellipse cx="4" cy="4" rx="24" ry="5" fill="#1a0820" opacity=".22"/><path d="M-20-8C-32-10-28-28-16-26C-14-42 10-42 12-28C26-32 32-10 18-8Z" fill="#ffffff" ${L}/><path d="M18-9C28-12 26-26 14-25C16-16 4-12-16-12L-18-9Z" fill="#b9c9f2"/><path d="M2-8L-7 6H1L-3 18L12 1H4L9-8Z" fill="#ffd23c" ${L}/>`,
+   `<ellipse cx="3" cy="4" rx="18" ry="5" fill="#1a0820" opacity=".25"/><path d="M-20-22H20L10-4L0 4L-10-4Z" fill="#8a86c9" ${L}/><path d="M19-21L9-4L0 3L4-20Z" fill="#4a4590"/><path d="M-24-22C-22-32 22-32 24-22Z" fill="#7cc860" ${L}/><path d="M-6-28V-52H6V-28Z" fill="#dcdafc" ${L}/><path d="M-10-52H10V-58H-10Z" fill="#dcdafc" ${L}/>`],
 ];

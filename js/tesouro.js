@@ -37,12 +37,12 @@ export function bonus(p) {
 
 const sortearDe = (pesos, rnd) => { let x = rnd(); for (let i = 0; i < pesos.length; i++) { if (x < pesos[i]) return i; x -= pesos[i]; } return pesos.length - 1; };
 
-// Abre o baú k (0 comum, 1 médio, 2 raro). Devolve null sem gemas; senão o que saiu:
+// Abre o baú k (0 comum, 1 médio, 2 raro); de graça quando é presente. Devolve null sem gemas; senão o que saiu:
 // { ouro, peca: { heroi, vaga, raridade, nova, venda } | null }
-export function abrirBau(p, k, rnd = Math.random) {
+export function abrirBau(p, k, rnd = Math.random, gratis = false) {
   const bau = BAUS[k];
-  if (!bau || p.gemas < bau.preco) return null;
-  p.gemas -= bau.preco;
+  if (!bau || !gratis && p.gemas < bau.preco) return null;
+  if (!gratis) p.gemas -= bau.preco;
   const ouro = Math.round(bau.ouro[0] + rnd() * (bau.ouro[1] - bau.ouro[0]));
   let peca = null, total = ouro;
   if (rnd() < bau.equip) {

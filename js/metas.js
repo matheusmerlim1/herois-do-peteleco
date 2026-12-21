@@ -12,6 +12,8 @@ const TABELA = [
   [5, 4, ['vida', 80]], [4, 5, ['armadilha', 1]], [5, 5, ['duplo', 2]], [6, 10, ['vida', 65]], [6, 6, ['duplo', 2]],
   [6, 9, ['duplo', 2]], [6, 7, ['armadilha', 1]], [6, 8, ['vida', 50]], [6, 8, ['armadilha', 1]], [6, 14, ['duplo', 2]],
   [5, 8, ['duplo', 2]], [5, 5, ['armadilha', 1]], [6, 9, ['vida', 55]], [5, 8, ['armadilha', 1]], [7, 9, ['duplo', 2]],
+  [5, 8, ['armadilha', 1]], [5, 8, ['vida', 60]], [6, 10, ['duplo', 2]], [7, 8, ['vida', 65]], [6, 11, ['especial', 1]],
+  [5, 6, ['duplo', 2]], [6, 8, ['armadilha', 1]], [6, 9, ['vida', 50]], [6, 9, ['armadilha', 1]], [7, 11, ['duplo', 2]],
 ];
 
 // Quantas marcas aparecem no campo de cada fase (4ª meta: passar um disco por todas)

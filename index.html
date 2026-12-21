@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Heróis do Peteleco</title>
-<meta name="description" content="Jogo de celular: lance discos de heróis contra discos de monstros com um peteleco. 30 fases, desafios diários e 8 heróis.">
+<meta name="description" content="Jogo de celular: lance discos de heróis contra discos de monstros com um peteleco. 40 fases, desafios e presentes diários e 8 heróis.">
 <meta name="theme-color" content="#3a2230">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/icone-192.png">
-<link rel="stylesheet" href="css/estilo.css?v=16">
+<link rel="stylesheet" href="css/estilo.css?v=17">
 </head>
 <body>
 <div id="app">
@@ -25,9 +25,11 @@
   <main id="telas">
     <section id="trilha" aria-labelledby="t-trilha" tabindex="-1"><h2 id="t-trilha" class="so-leitor">Trilha de fases</h2><div id="mapa"></div></section>
 
-    <section id="desafios" aria-labelledby="t-desafios" hidden tabindex="-1">
+    <section id="desafios" aria-labelledby="t-semana t-desafios" hidden tabindex="-1">
+      <h2 id="t-semana">Presente diário</h2>
+      <div id="semana"></div>
       <h2 id="t-desafios">Desafios de hoje</h2>
-      <p class="miudo">Três lutas novas por dia, com prêmio maior que o das fases. O prêmio vale na primeira vitória de cada uma. <span id="d-renova"></span></p>
+      <p class="miudo">Três desafios novos por dia, cada um com uma regra diferente e prêmio maior que o das fases. O prêmio vale na primeira vitória de cada um. <span id="d-renova"></span></p>
       <div id="lista-desafios"></div>
     </section>
 
@@ -53,6 +55,7 @@
       <p><b>Antes da luta</b>, arraste seus heróis na faixa clara de baixo para escolher onde cada um começa. Solte um sobre o outro para trocar de lugar. O jogo lembra a sua arrumação.</p>
       <p><b>Metas:</b> cada fase tem quatro, que dão ouro extra na primeira vez. Uma delas são as <b>marcas douradas</b> do campo: pegue todas na mesma jogada, com o seu herói ou empurrando um monstro por cima delas. Se faltar alguma, elas voltam.</p>
       <p><b>Gemas e baús:</b> monstros derrubados às vezes soltam gemas, e o chefe solta três. Elas ficam com você quando vence a luta. Na aba Heróis, troque as gemas por baús com ouro e equipamentos: a arma de cada herói dá mais ataque, e o escudo, mais vida.</p>
+      <p><b>Presente diário:</b> abra o jogo todo dia para ganhar ouro, gemas e baús. Cada dia seguido vale mais, até o sétimo, que traz um baú raro. Depois o ciclo recomeça. Se pular um dia, volta ao primeiro.</p>
       <p>Para cancelar, volte o dedo até o ponto de partida. Toque num monstro para saber o que ele faz.</p>
       <h3>Obstáculos</h3>
       <ul id="lista-obstaculos"></ul>
@@ -83,7 +86,7 @@
 </div>
 
 <dialog id="janela" aria-labelledby="j-titulo"><div id="j-corpo"></div></dialog>
-<script type="module" src="js/app.js?v=16"></script>
+<script type="module" src="js/app.js?v=17"></script>
 <!-- so-web -->
 <!-- === Botao de volta ao portfolio - cole antes de </body> === -->
 <nav aria-label="Portf&oacute;lio">

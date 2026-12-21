@@ -145,6 +145,7 @@ body:has(#batalha:not([hidden])) #mr-portfolio-btn{display:none}
 .poder{margin-top:2px}
 
 /* desafios do dia */
+#lista-desafios{margin-top:12px}
 .desafio{margin:0 0 18px;padding:14px;border:3px solid var(--tinta);border-radius:16px;background:linear-gradient(#fffaea,#f6e4b6);box-shadow:inset 0 2px 0 #fff,0 5px 0 var(--tinta)}
 .desafio header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 #telas .desafio h3{margin:0;font-size:20px;line-height:1.1}
@@ -207,3 +208,20 @@ dialog h2{font-size:26px;line-height:1.1;margin-bottom:8px}
 @media (max-width:350px){#cartas button{grid-template-columns:1fr;justify-items:center;text-align:center}#cartas canvas{grid-row:auto}.ficha{grid-template-columns:96px 1fr}.ficha>canvas{width:96px}}
 @media (max-width:400px){#topo{gap:6px;padding-left:12px;padding-right:12px}#topo h1{font-size:18px}#ouro{font-size:16px;gap:4px;padding:4px 9px 4px 5px}#ouro .moeda{width:17px;height:17px}#ouro .ic-gema{margin-left:2px}#ouro .ic-gema svg{width:17px;height:17px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+/* presente diário: sete dias, o último ocupa duas casas */
+.semana{list-style:none;margin:10px 0 14px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.semana li{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;min-height:92px;margin:0;padding:6px 2px;border:3px solid var(--tinta);border-radius:12px;background:#fff8e6;text-align:center}
+.semana li:last-child{grid-column:span 2;background:#eadcf5}
+.semana li.feito{background:#cfe8c0}
+.semana li.hoje{box-shadow:0 0 0 4px var(--ouro),0 5px 10px #24161c80}
+.semana li>b{font:400 15px 'Lilita One',sans-serif}
+.semana .arte{line-height:0}
+.semana .marca{position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;border:3px solid var(--tinta);background:#2f7a34;color:#fff;font:400 13px/18px 'Lilita One',sans-serif}
+@media (max-width:360px){.semana li.feito:not(:last-child)>b{align-self:flex-start;margin-left:3px}.semana .marca{top:-9px;right:-9px}}
+.ganhos{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px;margin:0;font:400 15px/1.3 'Lilita One',sans-serif;align-items:center}
+.ganhos .so-gemas{display:inline-flex;align-items:center;gap:3px}
+.semana .ganhos svg,.semana .ganhos .moeda{width:15px;height:15px}
+.premio-bau .ganhos,#j-corpo>.ganhos{font-size:24px;margin:8px 0}
+#semana{margin-bottom:26px}
+#semana .botao{width:100%}
+.regra{font-weight:800;font-size:17px;line-height:1.25;margin-bottom:6px}

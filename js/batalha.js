@@ -13,7 +13,7 @@ function disco(b, tipo, time, x, y, nivel, extra = null) { // extra: bônus do e
   const d = { id: b.proxId++, tipo, time, x, y, vx: 0, vy: 0, r: base.r, m: base.m, vel: base.vel,
     hp, hpMax: hp, atq: Math.round(atributo(base.atq, nivel) * (1 + (extra?.atq || 0))), efeito: base.efeito || '',
     poder: base.efeito === 'furia' ? base.poder : atributo(base.poder || 0, nivel), raio: base.raio || 0,
-    armadura: base.armadura || 0, chefe: !!base.chefe, vivo: true, agiu: false,
+    armadura: base.armadura || 0, espinhos: atributo(base.espinhos || 0, nivel), chefe: !!base.chefe, vivo: true, agiu: false,
     gelo: 0, veneno: 0, escudo: 0, furia: 1, usos: 0, especial: false };
   b.discos.push(d);
   return d;
@@ -23,7 +23,8 @@ export function criarBatalha(fase, equipe, niveis = {}, alvos = [], extras = {})
   const b = { proxId: 1, discos: [], arena: ARENAS[fase.arena], nivel: fase.nivel, vez: HEROI, fase: 'mirar',
     rodada: 1, jogadas: 0, fim: '', combo: 0, maiorCombo: 0, lancado: 0, energia: 0, armado: false, toques: {}, ev: [], mudo: false, barril: false,
     marca: { quedas: 0, maisQuedas: 0, especial: 0, armadilha: 0 }, // para as metas da fase
-    obs: fase.obs.map(([tipo, x, y, r]) => ({ tipo, x, y, r, vivo: true })), alvos: alvos.map(([x, y]) => ({ x, y, pego: false })) };
+    obs: fase.obs.map(([tipo, x, y, r]) => ({ tipo, x, y, r, vivo: true })), alvos: alvos.map(([x, y]) => ({ x, y, pego: false })),
+    regra: fase.regra || null, onda: 1, ini: fase.ini }; // regra: só nos desafios do dia
   equipe.forEach((t, i) => disco(b, t, HEROI, ...POSICOES[i], niveis[t] || 1, extras[t]));
   fase.ini.forEach(([t, x, y]) => disco(b, t, MONSTRO, x, y, fase.nivel));
   return b;
@@ -135,7 +136,7 @@ export function armar(b) {
   b.armado = !b.armado;
   return true;
 }
-const carregar = (b, q) => { b.energia = Math.min(CHEIA, b.energia + q); };
+const carregar = (b, q) => { b.energia = Math.min(CHEIA, b.energia + q * (b.regra?.energia || 1)); };
 const massa = d => d.especial && d.efeito === 'forte' ? d.m * 4 : d.m;
 
 function usarEspecial(b, d) {
@@ -242,6 +243,15 @@ function golpear(b, d, alvo, vn) {
   const combo = Math.min(2, 1 + .1 * (b.combo - 1));
   ferir(b, alvo, d.atq * Math.max(.3, Math.min(1.15, vn / 560)) * combo * d.furia * dobro * (novo ? 1 : .6), 'batida');
   if (!novo) return;
+  if (alvo.espinhos) ferir(b, d, alvo.espinhos, 'espinho'); // o cacto espeta quem bate nele
+  if (d.efeito === 'raio') { // salta do herói tocado para o mais próximo; o do chefe passa por todos
+    const outros = vivos(b, alvo.time).filter(x => x !== alvo).sort((p, q) => longe(p, alvo) - longe(q, alvo));
+    let de = alvo;
+    outros.slice(0, d.chefe ? 3 : 1).forEach((x, i) => {
+      avisar(b, 'raio', { x: de.x, y: de.y, ax: x.x, ay: x.y });
+      ferir(b, x, d.poder, 'raio', .08 + i * .07); de = x;
+    });
+  }
   if (d.efeito === 'flecha') {
     const outros = vivos(b, alvo.time).filter(x => x !== alvo).sort((p, q) => longe(p, d) - longe(q, d));
     const todos = d.especial && primeira(b, `s${d.id}`) ? [alvo, ...outros, alvo, ...outros] : [alvo, outros[0]];
@@ -314,8 +324,20 @@ export function passo(b) {
   if (!algum) encerrar(b);
 }
 
+// Desafios com objetivo próprio: os monstros não param de chegar até ele ser cumprido
+const objetivoFeito = b => b.regra.objetivo === 'combo' ? b.maiorCombo >= b.regra.n : b.alvos.length > 0 && b.alvos.every(a => a.pego);
+function novaOnda(b) {
+  b.onda++;
+  for (const [t, x, y] of b.ini) { const d = disco(b, t, MONSTRO, x, y, b.nivel); desencostar(b, d); avisar(b, 'chega', { id: d.id, x: d.x, y: d.y }); }
+  avisar(b, 'onda', { n: b.onda });
+}
+
 function conferirFim(b) {
-  if (!vivos(b, MONSTRO).length) b.fim = 'vitoria';
+  const r = b.regra;
+  if (r?.objetivo && objetivoFeito(b)) b.fim = 'vitoria';
+  else if (r?.guarda && !b.discos[0].vivo || r?.rodadas && b.rodada > r.rodadas) b.fim = 'derrota';
+  else if (r && !vivos(b, MONSTRO).length && vivos(b, HEROI).length && (r.objetivo || b.onda < (r.ondas || 1))) { novaOnda(b); return false; }
+  else if (!vivos(b, MONSTRO).length) b.fim = 'vitoria';
   else if (!vivos(b, HEROI).length) b.fim = 'derrota';
   if (b.fim) { b.fase = 'fim'; avisar(b, 'fim', { r: b.fim }); }
   return !!b.fim;
@@ -357,7 +379,7 @@ function passarVez(b) {
     if (d.veneno > 0) { d.veneno--; ferir(b, d, 4 + b.nivel, 'veneno'); }
   }
   if (conferirFim(b)) return;
-  if (b.vez === MONSTRO) b.rodada++;
+  if (b.vez === MONSTRO) { b.rodada++; if (b.regra && conferirFim(b)) return; } // acabou o prazo?
   b.vez = 1 - b.vez; b.fase = 'mirar';
   if (!disponiveis(b).length) { avisar(b, 'perdeu', { time: b.vez }); passarVez(b); return; }
   avisar(b, 'vez', { time: b.vez });

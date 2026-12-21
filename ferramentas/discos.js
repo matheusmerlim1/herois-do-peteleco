@@ -19,8 +19,8 @@ try {
   await n.cmd('Page.reload'); await new Promise(r => setTimeout(r, 1500));
   for (const t in tipos) await gravar(`completos/${t}.png`, arte(`c.width=c.height=1024;x.drawImage(a.disco('${t}',1024),0,0)`));
   const lista = Object.entries(tipos).map(([t, d]) => [t, d.nome]);
-  await gravar('folha.png', arte(`await document.fonts.load("30px 'Lilita One'");const l=${JSON.stringify(lista)};c.width=1560;c.height=1500;
-    x.fillStyle='#f0dcb0';x.fillRect(0,0,1560,1500);x.textAlign='center';x.fillStyle='#24161c';x.font="28px 'Lilita One'";
+  await gravar('folha.png', arte(`await document.fonts.load("30px 'Lilita One'");const l=${JSON.stringify(lista)};c.width=1560;c.height=Math.ceil(l.length/6)*300;
+    x.fillStyle='#f0dcb0';x.fillRect(0,0,1560,c.height);x.textAlign='center';x.fillStyle='#24161c';x.font="28px 'Lilita One'";
     l.forEach(([t,nome],i)=>{const X=i%6*260,Y=Math.floor(i/6)*300;x.drawImage(a.disco(t,220),X+20,Y+20);x.fillText(nome,X+130,Y+278)})`));
   console.log('pronto: discos/completos e discos/folha.png');
 } finally { await n.fechar(); }

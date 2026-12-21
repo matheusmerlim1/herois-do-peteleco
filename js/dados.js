@@ -52,6 +52,14 @@ export const INIMIGOS = {
   aguaviva: { nome: 'Água-viva', hp: 46, atq: 10, m: .8, vel: 1.1, r: 27, efeito: 'veneno', resumo: 'O toque queima por 3 rodadas.' },
   baiacu: { nome: 'Baiacu', hp: 56, atq: 12, m: 1, vel: 1.05, r: 28, efeito: 'explosao', poder: 12, raio: 85, resumo: 'Estufa e explode ao tocar seus heróis.' },
   kraken: { nome: 'Kraken', hp: 240, atq: 21, m: 3, vel: 1, r: 47, chefe: true, efeito: 'divide', filho: 'aguaviva', resumo: 'Com metade da vida, solta duas águas-vivas.' },
+  escorpiao: { nome: 'Escorpião', hp: 66, atq: 13, m: 1.1, vel: 1.1, r: 29, efeito: 'veneno', resumo: 'A ferroada envenena por 3 rodadas.' },
+  mumia: { nome: 'Múmia', hp: 68, atq: 16, m: 1.3, vel: .9, r: 30, efeito: 'levanta', resumo: 'Levanta uma vez depois de cair.' },
+  cacto: { nome: 'Cacto', hp: 66, atq: 12, m: 1.6, vel: .8, r: 30, espinhos: 4, resumo: 'Espeta quem bate nele. Flecha e explosão são seguras.' },
+  farao: { nome: 'Faraó Dourado', hp: 225, atq: 20, m: 2.8, vel: 1, r: 46, chefe: true, efeito: 'reergue', resumo: 'Traz de volta monstros caídos.' },
+  nuvem: { nome: 'Nuvem Brava', hp: 58, atq: 12, m: .8, vel: 1.1, r: 29, efeito: 'raio', poder: 7, resumo: 'O raio dela salta para outro herói próximo.' },
+  harpia: { nome: 'Harpia', hp: 60, atq: 15, m: .9, vel: 1.25, r: 28, efeito: 'atravessa', resumo: 'Muito veloz, e atravessa seus heróis.' },
+  gargula: { nome: 'Gárgula', hp: 84, atq: 19, m: 2.3, vel: .9, r: 34, armadura: .35, resumo: 'De pedra: pancada tira menos. Flecha e explosão passam.' },
+  tita: { nome: 'Titã do Trovão', hp: 260, atq: 21, m: 3, vel: 1.05, r: 47, chefe: true, efeito: 'raio', poder: 8, resumo: 'O raio dele salta por todos os seus heróis.' },
 };
 
 export const OBSTACULOS = {
@@ -72,6 +80,8 @@ export const ARENAS = {
   salao: [60,14, 340,14, 386,120, 330,220, 386,330, 386,540, 330,606, 70,606, 14,540, 14,330, 70,220, 14,120],
   recife: [14,60, 80,14, 320,14, 386,60, 386,260, 340,300, 386,340, 386,606, 14,606, 14,340, 60,300, 14,260],
   torre: [110,14, 290,14, 290,90, 386,90, 386,210, 340,210, 340,330, 386,330, 386,606, 14,606, 14,330, 60,330, 60,210, 14,210, 14,90, 110,90],
+  piramide: [150,14, 250,14, 386,240, 386,606, 14,606, 14,240],
+  nuvens: [90,14, 310,14, 350,60, 386,110, 386,300, 350,340, 386,380, 386,606, 14,606, 14,380, 50,340, 14,300, 14,110, 50,60],
 };
 export const POSICOES = [[115,500], [285,500], [200,445], [200,555]];
 
@@ -82,12 +92,15 @@ export const REGIOES = [
   { id: 'gelo', nome: 'Pico Gelado' },
   { id: 'castelo', nome: 'Castelo Sombrio' },
   { id: 'recife', nome: 'Recife Afundado' },
+  { id: 'deserto', nome: 'Deserto Dourado' },
+  { id: 'ceu', nome: 'Ilhas do Trovão' },
 ];
 
 // ini: [tipo, x, y] · obs: [tipo, x, y, raio] · libera: herói ganho na primeira vitória
 const f = (regiao, nome, arena, ini, obs = [], libera = '') => ({ regiao, nome, arena, ini, obs, libera });
 // nível dos monstros: as duas primeiras fases ensinam, depois sobe um pouco a cada uma
-const DIFICULDADE = i => i < 2 ? 1 : 1.2 + i * .47;
+// (da 31 em diante sobe mais devagar: os heróis já estão perto do nível máximo)
+const DIFICULDADE = i => i < 2 ? 1 : 1.2 + Math.min(i, 29) * .47 + Math.max(0, i - 29) * .25;
 export const FASES = [
   f(0, 'Clareira das Gosmas', 'patio', [['gosma',130,190],['gosma',270,190],['gosma',200,110]], [['pilar',200,300,30]]),
   f(0, 'Toco do Goblin', 'patio', [['goblin',110,130],['gosma',200,200],['goblin',290,130]], [['pilar',200,320,34]]),
@@ -119,4 +132,14 @@ export const FASES = [
   f(5, 'Navio Naufragado', 'cruz', [['caranguejo',150,70],['caranguejo',250,70],['baiacu',70,200],['baiacu',330,200],['aguaviva',200,185]], [['barril',200,280,17],['cristal',120,330,20],['cristal',280,330,20]]),
   f(5, 'Recife Afiado', 'ravina', [['aguaviva',80,90],['caranguejo',220,90],['baiacu',150,190],['aguaviva',240,205],['caranguejo',320,230]], [['espinho',150,335,17],['cristal',245,320,20],['espinho',335,335,17]]),
   f(5, 'Trono do Kraken', 'recife', [['kraken',200,110],['aguaviva',90,215],['baiacu',310,215]], [['barril',200,230,17],['pilar',125,335,22],['pilar',275,335,22]]),
+  f(6, 'Portal das Areias', 'patio', [['escorpiao',110,130],['escorpiao',290,130],['mumia',200,80],['cacto',200,195]], [['espinho',200,300,17],['mola',70,330,20],['mola',330,330,20]]),
+  f(6, 'Oásis Perdido', 'salao', [['cacto',110,120],['cacto',290,120],['escorpiao',200,70],['mumia',200,190]], [['mola',200,300,22],['barril',110,335,17],['barril',290,335,17]]),
+  f(6, 'Corredor das Múmias', 'cruz', [['mumia',150,70],['mumia',250,70],['escorpiao',70,200],['escorpiao',330,200],['cacto',200,185]], [['barril',200,280,17],['espinho',120,335,16],['espinho',280,335,16]]),
+  f(6, 'Pirâmide Esquecida', 'piramide', [['mumia',200,65],['cacto',120,175],['cacto',280,175],['escorpiao',200,145],['escorpiao',200,235]], [['cristal',110,310,22],['cristal',290,310,22],['mola',200,320,20]]),
+  f(6, 'Trono do Faraó', 'octogono', [['farao',200,120],['mumia',90,230],['escorpiao',310,230]], [['barril',200,235,17],['pilar',110,345,22],['pilar',290,345,22]]),
+  f(7, 'Escada das Nuvens', 'patio', [['nuvem',110,130],['nuvem',290,130],['harpia',200,68],['gargula',200,138],['harpia',200,210]], [['mola',110,290,22],['mola',290,290,22]]),
+  f(7, 'Ninho das Harpias', 'ravina', [['harpia',80,90],['harpia',220,90],['nuvem',150,190],['harpia',240,205],['gargula',325,235]], [['cristal',150,335,20],['espinho',245,320,18],['cristal',335,335,20]]),
+  f(7, 'Muralha de Pedra', 'nuvens', [['gargula',130,100],['gargula',270,100],['nuvem',200,55],['nuvem',200,190],['harpia',85,215]], [['cristal',130,310,20],['cristal',270,310,20],['barril',200,270,17]]),
+  f(7, 'Olho da Tempestade', 'torre', [['gargula',90,150],['gargula',310,150],['nuvem',200,60],['harpia',200,135],['nuvem',200,215]], [['espinho',115,300,17],['espinho',285,300,17],['barril',200,290,17]]),
+  f(7, 'Trono do Titã', 'nuvens', [['tita',200,115],['nuvem',90,215],['harpia',310,215]], [['barril',200,230,17],['pilar',120,325,22],['pilar',280,325,22]]),
 ].map((fase, i) => ({ ...fase, nivel: DIFICULDADE(i) }));

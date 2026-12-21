@@ -10,7 +10,8 @@ const SALVO = { fase: 22, ouro: 1450, estrelas: [...Array(22).fill(3), ...Array(
 
 const n = await abrir({ w: 360, h: 640, dpr: 3 });
 const so = `document.querySelector('#baixar')?.remove();document.querySelector('#mr-portfolio-btn')?.closest('nav')?.remove();`;
-const reabrir = async () => { await n.js(`localStorage['peteleco-v1']=${JSON.stringify(JSON.stringify(SALVO))}`); await n.cmd('Page.reload'); await espera(1500); await n.js(so); await n.js(`document.fonts.ready.then(()=>1)`); };
+const reabrir = async () => { const d = new Date(), hoje = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  await n.recarregar(JSON.stringify({ ...SALVO, semana: { ultimo: hoje, seguidos: 4 } })); await espera(700); await n.js(so); await n.js(`document.fonts.ready.then(()=>1)`); };
 const foto = async nome => { await espera(350); await n.foto(new URL(nome + '.png', PASTA)); };
 const aba = async a => { await n.js(`document.querySelector('[data-aba=${a}]').click()`); await espera(400); };
 try {

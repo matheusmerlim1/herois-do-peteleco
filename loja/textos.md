@@ -5,7 +5,7 @@ Textos e respostas para o Play Console. As imagens estão nesta pasta (geradas p
 ## Detalhes do app
 
 - **Nome do app** (até 30): Heróis do Peteleco
-- **Descrição curta** (até 80): Arraste e lance discos de heróis contra monstros em 30 fases e desafios diários.
+- **Descrição curta** (até 80): Arraste e lance discos de heróis contra monstros em 40 fases e desafios diários.
 - **Descrição completa** (até 4000):
 
 ```
@@ -13,8 +13,8 @@ Monte sua equipe de heróis e derrube os monstros com um peteleco!
 
 Em Heróis do Peteleco, cada herói é um disco. Arraste o dedo na direção do monstro e solte: o disco sai deslizando, bate, empurra e causa dano. Acerte em cheio, aproveite as tabelas nas paredes e use os obstáculos a seu favor.
 
-★ 30 FASES EM 6 REGIÕES
-Atravesse o Bosque Manso, a Cripta Velha, a Serra de Brasa, o Pico Gelado, o Castelo Sombrio e o Recife Afundado. Cada fase tem um mapa diferente, com espinhos, molas, barris que explodem e cristais que quebram. No fim de cada região, um chefe espera por você.
+★ 40 FASES EM 8 REGIÕES
+Atravesse o Bosque Manso, a Cripta Velha, a Serra de Brasa, o Pico Gelado, o Castelo Sombrio, o Recife Afundado, o Deserto Dourado e as Ilhas do Trovão. Cada fase tem um mapa diferente, com espinhos, molas, barris que explodem e cristais que quebram. No fim de cada região, um chefe espera por você.
 
 ★ 8 HERÓIS, CADA UM COM SEU PODER
 Guerreiro, curandeira, arqueira, guardiã, mago, feiticeira do gelo, ladino e barda. Encha a barra de especial e solte poderes como Chuva de Meteoros, Golpe de Titã, Nevasca e Chuva de Cura.
@@ -28,11 +28,14 @@ Cada fase tem quatro metas, como fazer um combo de 5 golpes, vencer em poucas ro
 ★ GEMAS, BAÚS E EQUIPAMENTOS
 Monstros derrubados soltam gemas. Troque por baús comuns, médios e raros, com ouro, espadas, arcos, escudos e outras peças que deixam seus heróis mais fortes.
 
-★ DESAFIOS DIÁRIOS
-Três lutas novas todo dia, em níveis Fácil, Médio e Difícil, com prêmio maior que o das fases. O jogo mostra o nível do seu time e o nível necessário para cada desafio.
+★ DESAFIOS DIÁRIOS, CADA UM COM SUA REGRA
+Proteja um herói, vença contra o relógio, enfrente ondas de monstros, lute num campo de barris e muito mais. São três desafios diferentes todo dia, em níveis Fácil, Médio e Difícil, com prêmio maior que o das fases. O jogo mostra o nível do seu time e o nível necessário para cada desafio.
+
+★ PRESENTE TODO DIA
+Abra o jogo e ganhe ouro, gemas e baús. Quanto mais dias seguidos, melhor o presente, até o baú raro do sétimo dia.
 
 ★ TREINE SEUS HERÓIS
-Ganhe ouro, suba seus heróis até o nível 15 e libere novos membros para a equipe.
+Ganhe ouro, suba seus heróis até o nível 20 e libere novos membros para a equipe.
 
 Sem cadastro, sem anúncios e sem internet: o jogo inteiro cabe no seu celular e o progresso fica salvo nele.
 ```

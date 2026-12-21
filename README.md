@@ -1,9 +1,9 @@
 # Heróis do Peteleco
 
 Jogo de celular: arraste o disco de um herói na direção desejada e solte contra os discos dos monstros.
-O disco ricocheteia nas paredes, e cada golpe seguido aumenta o combo. São 30 fases em trilha
-(bosque, cripta, vulcão, pico gelado, castelo e recife), 8 heróis, 22 monstros (6 chefes) e 5 obstáculos.
-Todo dia saem 3 desafios novos (fácil, médio e difícil), com prêmio maior e nível de time recomendado. Cada fase tem 3 metas (combo, rodadas, derrubar 2 numa jogada, especial, armadilha ou vida da equipe) que pagam ouro extra na primeira vez, e a quarta são as marcas douradas sorteadas no campo, que valem se forem pegas todas na mesma jogada. Monstros soltam gemas, que abrem baús (comum, médio e raro) com ouro e equipamentos: arma (+ataque) e escudo (+vida) para cada herói. Arte, sons e regras próprios.
+O disco ricocheteia nas paredes, e cada golpe seguido aumenta o combo. São 40 fases em trilha
+(bosque, cripta, vulcão, pico gelado, castelo, recife, deserto e ilhas do trovão), 8 heróis, 30 monstros (8 chefes) e 5 obstáculos.
+Todo dia saem 3 desafios novos (fácil, médio e difícil), cada um com uma regra diferente, prêmio maior e nível de time recomendado. Quem abre o jogo todo dia ganha um presente que cresce até o sétimo dia seguido. Cada fase tem 3 metas (combo, rodadas, derrubar 2 numa jogada, especial, armadilha ou vida da equipe) que pagam ouro extra na primeira vez, e a quarta são as marcas douradas sorteadas no campo, que valem se forem pegas todas na mesma jogada. Monstros soltam gemas, que abrem baús (comum, médio e raro) com ouro e equipamentos: arma (+ataque) e escudo (+vida) para cada herói. Arte, sons e regras próprios.
 
 | Herói | Efeito |
 |---|---|
@@ -28,10 +28,11 @@ Todo dia saem 3 desafios novos (fácil, médio e difícil), com prêmio maior e 
 - `js/dados.js`: heróis, monstros, arenas e fases. É aqui que se cria fase nova.
 - `js/fisica.js`, `js/batalha.js`, `js/ia.js`: regras, sem nada de tela. `js/tela.js` e `js/arte.js` desenham.
 - `npm test`: regras. `node tests/tela.mjs [pasta] [largura] [altura]`: joga no Chrome como celular e salva capturas.
-- `npm run balanco`: simula partidas e mostra a taxa de vitória de cada fase. Rodar ao mudar `dados.js`.
+- `npm run balanco` (ou `node ferramentas/balanco.js 20 31-40`, dá para medir pedaços ao mesmo tempo): simula partidas e mostra a taxa de vitória de cada fase. Rodar ao mudar `dados.js`.
 - `js/metas.js`: metas de cada fase. Os números saem de partidas simuladas; `node ferramentas/balanco-metas.js [partidas] [fases] [semente]` mostra quantas vitórias cumprem cada meta.
 - `js/tesouro.js`: gemas, baús e equipamentos (regras); `js/arte-tesouro.js`: os desenhos deles em SVG.
-- `js/desafios.js`: desafios do dia (sorteados pela data). `node ferramentas/balanco-desafios.js` mede a taxa de vitória com o time no nível pedido e 2 abaixo.
+- `js/desafios.js`: desafios do dia (sorteados pela data) e as nove regras em `REGRAS`. `node ferramentas/balanco-desafios.js [dias] [regra…]` mede a taxa de vitória de cada uma; `node tests/desafios.mjs` joga as nove no Chrome.
+- `js/semana.js`: presente diário (ciclo de 7 dias).
 - `npm test` também confere que nenhuma fase ou desafio tem obstáculos fechando a passagem até os monstros.
 - `bash android/gerar-apk.sh`: gera o APK (sem Gradle). Antes, subir `version` no `package.json`.
 - Fontes Lilita One e Alegreya Sans, licença OFL (`fontes/LICENCAS.txt`).

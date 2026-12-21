@@ -8,6 +8,7 @@ import * as som from './som.js';
 import * as D from './desafios.js';
 import * as M from './metas.js';
 import * as T from './tesouro.js';
+import * as S from './semana.js';
 import { gema, bau, peca } from './arte-tesouro.js';
 
 const $ = s => document.querySelector(s);
@@ -180,14 +181,15 @@ function desenharBaus() {
     return el('div', { className: 'bau-card b' + k }, ar, el('h3', {}, b.nome), preco, bt);
   }));
 }
-function abrirBau(k) {
-  const r = T.abrirBau(p, k); if (!r) return;
+// presente: o que saiu do baú grátis do dia (já entregue e salvo)
+function abrirBau(k, presente = null) {
+  const r = presente ? presente.saiu : T.abrirBau(p, k); if (!r) return;
   salvar(); atualizar(); som.tocar('clique');
   const b = T.BAUS[k], cena = el('div', { className: 'abrindo' }), corpo = el('div', { className: 'premio-bau', 'aria-live': 'polite' });
   cena.innerHTML = bau(k, false, 150);
-  const mais = botao('Abrir outro', () => abrirBau(k), 'fraco'), fim = botoes(botao('Pronto', fechar), mais);
+  const mais = botao('Abrir outro', () => abrirBau(k), 'fraco'), fim = botoes(botao('Pronto', fechar), presente ? '' : mais);
   mais.disabled = p.gemas < b.preco; fim.hidden = true;
-  abrir(b.nome, [cena, corpo, fim]);
+  abrir(presente ? `Presente do dia ${presente.k + 1}: ${b.nome}` : b.nome, [presente ? ganhos(presente) : '', cena, corpo, fim]);
   setTimeout(() => {
     if (!janela.open) return;
     cena.innerHTML = bau(k, true, 150); cena.classList.add('aberto'); som.tocar('vitoria'); som.vibrar(40);
@@ -231,7 +233,7 @@ function lutar(a) {
   $('#cartas').replaceChildren(...equipe.map((h, k) => el('button', { type: 'button',
     onclick: () => { if (!tela.escolherHeroi(k + 1) && tela.minhaVez()) dizer(`${HEROIS[h].nome} não pode jogar agora.`); } },
     retrato(h, 34), el('b', {}, HEROIS[h].nome), el('small'), el('span', { className: 'barra' }, el('i')))));
-  tela.comecar(fase, d ? d.semente : i, equipe, p.niveis, { extras: T.bonus(p), alvos: d ? [] : M.alvosDaFase(i, Math.random() * 4294967296), ia: P.iaDaFase(d ? d.fase0 : i), guia: !d && i === 0 && !p.estrelas[0], arrumar: !!d || i > 0 || p.estrelas[0] > 0, formacao: p.formacao });
+  tela.comecar(fase, d ? d.semente : i, equipe, p.niveis, { extras: T.bonus(p), alvos: d ? d.alvos : M.alvosDaFase(i, Math.random() * 4294967296), ia: P.iaDaFase(d ? d.fase0 : i), guia: !d && i === 0 && !p.estrelas[0], arrumar: !!d || i > 0 || p.estrelas[0] > 0, formacao: p.formacao });
   document.activeElement?.blur();
 }
 function atualizarBatalha() {
@@ -243,11 +245,11 @@ function atualizarBatalha() {
     [...$('#cartas').children].forEach((bt, k) => { const d = b.discos[k]; bt.setAttribute('aria-pressed', tela.selecionado === d.id); bt.setAttribute('aria-disabled', false); por(bt.querySelector('small'), String(d.hp)); });
     const bt = $('#especial'); bt.className = 'pronto'; bt.removeAttribute('aria-pressed'); bt.setAttribute('aria-disabled', false);
     bt.querySelector('i').style.transform = 'scaleX(1)'; por(bt.querySelector('span'), 'Começar a luta');
-    if (!dicaTempo) por($('#dica'), 'Arraste os heróis na faixa clara. Solte um sobre o outro para trocar.');
+    if (!dicaTempo) por($('#dica'), atual.d ? atual.d.regra : 'Arraste os heróis na faixa clara. Solte um sobre o outro para trocar.');
     return;
   }
   por($('#b-vez'), b.fim ? (b.fim === 'vitoria' ? 'Vitória!' : 'Derrota') : meu ? 'Sua vez' : 'Vez dos monstros');
-  $('#b-vez').classList.toggle('deles', !meu); por($('#b-rodada'), 'Rodada ' + b.rodada);
+  $('#b-vez').classList.toggle('deles', !meu); por($('#b-rodada'), `Rodada ${b.rodada}${b.regra?.rodadas ? ` de ${b.regra.rodadas}` : ''}${b.regra?.ondas ? ` · Onda ${b.onda} de ${b.regra.ondas}` : ''}`);
   [...$('#cartas').children].forEach((bt, k) => {
     const d = b.discos[k], ok = pode.includes(d);
     bt.setAttribute('aria-pressed', ok && tela.selecionado === d.id); bt.setAttribute('aria-disabled', !ok);
@@ -266,7 +268,7 @@ function atualizarBatalha() {
 function sair(aba = atual.d ? 'desafios' : 'trilha') {
   tela.parar(); som.musica(0); $('#batalha').hidden = true;
   for (const s of ['#topo', '#telas', '#abas']) $(s).inert = false;
-  atualizar(); irPara(aba); if (aba === 'trilha') irParaAtual(); setTimeout(instalarSePronta, 400);
+  atualizar(); irPara(aba); if (aba === 'trilha') irParaAtual(); setTimeout(() => { instalarSePronta(); oferecerPresente(); }, 400);
 }
 // Botão da batalha: recomeça na hora; com a luta adiantada, pergunta antes.
 function repetir() {
@@ -285,7 +287,7 @@ function pausar() {
     const ja = !!(p.metas[atual.i] & 1 << k), agora = !m.final && M.conferir(tela.estado, atual.i)[k];
     return { texto: m.texto + (agora && !ja ? ' (cumprida, falta vencer)' : ''), feita: ja };
   }), atual.i)];
-  abrir('Pausa', [...metas, botoes(botao('Continuar', dispensar), botao('Recomeçar a fase', () => lutar(atual), 'fraco'),
+  abrir('Pausa', [...metas, atual.d ? el('p', {}, el('b', {}, 'Regra: '), atual.d.regra) : '', botoes(botao('Continuar', dispensar), botao('Recomeçar a fase', () => lutar(atual), 'fraco'),
     botao(atual.d ? 'Sair para os desafios' : 'Sair para a trilha', () => { fechar(); sair(); }, 'fraco'))], seguir);
 }
 function linhaGemas(n) {
@@ -300,7 +302,7 @@ function terminarDesafio(b) {
     const ouro = D.premiar(p, d); p.gemas += tela.gemas; salvar();
     corpo.append(el('p', {}, el('b', {}, d.nome)), linhaGemas(tela.gemas), ouro ? el('p', {}, el('span', { className: 'moeda' }), ` +${ouro} de ouro`) : el('p', {}, 'O prêmio deste desafio já foi recebido hoje.'));
     if (b.maiorCombo > 1) corpo.append(el('p', {}, `Maior combo: ${b.maiorCombo} golpes`));
-  } else corpo.append(el('p', {}, `Este desafio pede time de nível ${d.exigido}. Treine os heróis${d.equipe ? '' : ', troque o time'} ou tente outra arrumação.`));
+  } else corpo.append(el('p', {}, el('b', {}, 'Regra: '), d.regra), el('p', {}, `Este desafio pede time de nível ${d.exigido}. Treine os heróis${d.equipe ? '' : ', troque o time'} ou tente outra arrumação.`));
   abrir(ganhou ? 'Desafio vencido!' : 'Sua equipe caiu', [corpo, botoes(botao(ganhou ? 'Jogar de novo' : 'Tentar de novo', () => lutar(atual), ganhou ? 'fraco' : ''),
     botao('Voltar aos desafios', ir(() => sair('desafios')), ganhou ? '' : 'fraco'))], () => sair('desafios'));
 }
@@ -329,6 +331,48 @@ function terminar(b) {
   abrir(ganhou ? 'Vitória!' : 'Sua equipe caiu', [corpo, bts], () => sair('trilha'));
 }
 
+// ---------- presente diário ----------
+function ganhos(g) { // o ouro e as gemas de um presente
+  const l = el('p', { className: 'ganhos' }, el('span', { className: 'moeda' }), ` +${g.ouro}`);
+  if (g.gemas) { const i = el('span', { className: 'so-gemas' }); i.innerHTML = gema(20); i.append(` +${g.gemas}`); l.append(i); }
+  return l;
+}
+// Os sete dias: recebidos com ✓, o de hoje em destaque
+function calendario(s) {
+  return el('ol', { className: 'semana' }, ...S.PRESENTES.map((_, k) => {
+    const g = S.presente(p, k), feito = k < s.k || k === s.k && !s.pode, hoje = k === s.k, li = el('li', { className: (feito ? 'feito' : '') + (hoje ? ' hoje' : '') });
+    li.append(el('b', {}, hoje ? 'Hoje' : `Dia ${k + 1}`));
+    if (g.bau >= 0) { const b = el('span', { className: 'arte' }); b.innerHTML = bau(g.bau, false, 38); li.append(b, el('span', { className: 'so-leitor' }, T.BAUS[g.bau].nome + ' ')); }
+    li.append(ganhos(g));
+    if (feito) li.append(el('span', { className: 'marca', 'aria-hidden': 'true' }, '✓'), el('span', { className: 'so-leitor' }, 'recebido'));
+    return li;
+  }));
+}
+const sequencia = n => n > 1 ? `${n} dias seguidos!` : 'Primeiro dia da sequência.';
+function textoSemana(s) {
+  if (s.pode) return s.perdeu ? 'Você pulou um dia, então a sequência recomeçou. Cada dia seguido vale mais.' : `${sequencia(s.seguidos)} Cada dia seguido vale mais, e o sétimo traz um baú raro.`;
+  return `${sequencia(s.seguidos)} Volte amanhã para receber o próximo presente.`;
+}
+function desenharSemana() {
+  const s = S.situacao(p, D.hoje());
+  $('#semana').replaceChildren(el('p', { className: 'miudo' }, textoSemana(s)), calendario(s), ...(s.pode ? [botao('Receber o presente', receberPresente)] : []));
+}
+let oferecido = ''; // dia em que a janela já se abriu sozinha
+function oferecerPresente() {
+  const dia = D.hoje(), s = S.situacao(p, dia);
+  if (!s.pode || oferecido === dia || janela.open || pronta || !$('#batalha').hidden) return;
+  oferecido = dia;
+  abrir('Presente do dia', [el('p', {}, textoSemana(s)), calendario(s), botoes(botao('Receber', receberPresente), botao('Depois', fechar, 'fraco'))]);
+}
+function receberPresente() {
+  const g = S.receber(p, D.hoje()); if (!g) { fechar(); return; }
+  salvar(); atualizar();
+  if (g.saiu) { abrirBau(g.bau, g); return; }
+  som.tocar('vitoria'); som.vibrar(40);
+  const s = S.situacao(p, D.hoje());
+  abrir('Presente recebido!', [el('div', { className: 'premio-bau' }, ganhos(g)), el('p', {}, textoSemana(s)), calendario(s), botoes(botao('Pronto', fechar))]);
+}
+
 // ---------- desafios do dia ----------
 function desafiosDeHoje() {
   const dia = D.hoje();
@@ -352,8 +396,9 @@ function desenharDesafios() {
     return el('article', { className: 'desafio' + (feito ? ' feito' : '') },
       el('header', {}, el('h3', {}, d.nome), el('span', { className: 'selo s' + d.k }, d.dificuldade)),
       el('div', { className: 'corpo' }, cv, el('div', {},
-        el('p', {}, el('b', {}, `${d.fase.ini.length} monstros`), chefe ? ` com o chefe ${INIMIGOS[chefe[0]].nome}` : '', `: ${tipos}.`),
-        el('p', {}, d.equipe ? el('b', {}, 'Time fixo:') : 'Você escolhe os 4 heróis.'),
+        el('p', { className: 'regra' }, d.regra),
+        el('p', {}, el('b', {}, `${d.lugar}: `), `${d.fase.ini.length} monstros`, chefe ? ` com o chefe ${INIMIGOS[chefe[0]].nome}` : '', ` (${tipos}).`),
+        el('p', {}, d.equipe ? el('b', {}, 'Time fixo:') : `Você escolhe os ${d.vagas} heróis.`),
         d.equipe ? el('div', { className: 'time' }, ...d.equipe.map(h => retrato(h, 38))) : '')),
       niveis(d.equipe || p.equipe, d.exigido),
       el('p', { className: 'premio' }, feito ? 'Prêmio recebido hoje. Pode jogar de novo, sem prêmio.' : el('span', { className: 'moeda' }), feito ? '' : `Prêmio: ${d.premio} de ouro`),
@@ -363,22 +408,23 @@ function desenharDesafios() {
   const agora = new Date(), virada = new Date(agora); virada.setHours(24, 0, 0, 0);
   const min = Math.ceil((virada - agora) / 6e4);
   $('#d-renova').textContent = `Novos desafios em ${Math.floor(min / 60)} h ${min % 60} min.`;
-  const n = 3 - feitos.length, av = $('#aviso-desafio');
-  av.hidden = !n; av.textContent = n; av.setAttribute('aria-label', `${n} desafios com prêmio`);
+  desenharSemana();
+  const presente = S.situacao(p, D.hoje()).pode, n = 3 - feitos.length + presente, av = $('#aviso-desafio');
+  av.hidden = !n; av.textContent = n; av.setAttribute('aria-label', `${n} prêmios esperando${presente ? ', com o presente do dia' : ''}`);
 }
 function escolherTime(d) {
-  const sel = p.equipe.slice(0, 4), grade = el('div', { className: 'escolha', role: 'group', 'aria-label': 'Heróis' }), med = el('div');
+  const sel = p.equipe.slice(0, d.vagas), grade = el('div', { className: 'escolha', role: 'group', 'aria-label': 'Heróis' }), med = el('div');
   const conta = el('p', { className: 'numeros', 'aria-live': 'polite' }), jogar = botao('Jogar o desafio', () => lutar({ d, equipe: [...sel] }));
   const pintar = () => {
     for (const b of grade.children) { const i = sel.indexOf(b.dataset.h); b.setAttribute('aria-pressed', i >= 0); b.querySelector('i').textContent = i >= 0 ? i + 1 : ''; }
-    conta.textContent = `Escolhidos: ${sel.length} de 4`; med.replaceChildren(niveis(sel, d.exigido)); jogar.disabled = sel.length !== 4;
+    conta.textContent = `Escolhidos: ${sel.length} de ${d.vagas}`; med.replaceChildren(niveis(sel, d.exigido)); jogar.disabled = sel.length !== d.vagas;
   };
   for (const h of Object.keys(HEROIS).filter(x => p.niveis[x])) grade.append(el('button', { type: 'button', 'data-h': h, onclick: () => {
     const i = sel.indexOf(h);
-    if (i >= 0) sel.splice(i, 1); else if (sel.length < 4) sel.push(h); else return;
+    if (i >= 0) sel.splice(i, 1); else if (sel.length < d.vagas) sel.push(h); else return;
     som.tocar('clique'); pintar();
   } }, retrato(h, 56), el('span', {}, HEROIS[h].nome), el('small', {}, `Nível ${p.niveis[h]}`), el('i', { 'aria-hidden': 'true' })));
-  abrir(d.nome, [el('p', {}, 'Toque nos heróis para escolher 4. O número mostra a ordem das cartas na luta.'), grade, conta, med, botoes(jogar, botao('Voltar', fechar, 'fraco'))]);
+  abrir(d.nome, [el('p', { className: 'regra' }, d.regra), el('p', {}, `Toque nos heróis para escolher ${d.vagas}. O número mostra a ordem das cartas na luta.`), grade, conta, med, botoes(jogar, botao('Voltar', fechar, 'fraco'))]);
   pintar();
 }
 
@@ -406,7 +452,7 @@ $('#abas').onclick = e => {
 $('#pausar').onclick = pausar;
 $('#repetir').onclick = () => { som.tocar('clique'); repetir(); };
 $('#especial').onclick = () => {
-  if (tela.arrumando) { p.formacao = tela.formacao; salvar(); tela.iniciar(); return; }
+  if (tela.arrumando) { if (tela.formacao.length === 4) { p.formacao = tela.formacao; salvar(); } tela.iniciar(); return; }
   if (!tela.armar() && tela.minhaVez()) dizer('Golpes e ajudas enchem a barra do especial.'); };
 for (const t in OBSTACULOS) {
   const cv = el('canvas', { width: 138, height: 138, 'aria-hidden': 'true' }), c = cv.getContext('2d');
@@ -439,7 +485,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'p') pausar();
   if (e.key === 'e') tela.armar();
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pausar(); som.dormir(); } else { som.acordar(); if (p.desafios?.dia !== D.hoje() && $('#batalha').hidden) atualizar(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pausar(); som.dormir(); } else { som.acordar(); if (p.desafios?.dia !== D.hoje() && $('#batalha').hidden) { atualizar(); oferecerPresente(); } } });
 addEventListener('pointerup', som.acordar);
 
 // Botão Voltar do Android (chamado pelo app): false = não havia nada para fechar, pode sair.
@@ -461,7 +507,7 @@ function instalarSePronta() {
 }
 window.atualizacaoPronta = (versao, notas) => { pronta = { versao, notas }; instalarSePronta(); };
 window.atualizacaoFalhou = () => { if (janela.open && !tela.estado) abrir('Atualização não instalada', [el('p', {}, 'Você pode jogar normalmente. O jogo tenta de novo na próxima vez que abrir.'), botoes(botao('Jogar', fechar))]); };
-janela.addEventListener('close', () => setTimeout(instalarSePronta, 400));
+janela.addEventListener('close', () => setTimeout(() => { instalarSePronta(); oferecerPresente(); }, 400));
 if (window.App) {
   $('#versao').textContent = window.App.loja?.() ? `Versão ${window.App.versao()}. As atualizações chegam pela Google Play.` : `Versão ${window.App.versao()}. O jogo se atualiza sozinho ao abrir.`;
   const n = window.App.novidades(); // só vem preenchido na primeira abertura depois de atualizar
@@ -472,7 +518,7 @@ som.ajustar(p); tela.efeitos(p.efeitos);
 document.querySelector('.ic-gema').innerHTML = gema(20);
 document.fonts.load("20px 'Lilita One'");
 discosProntos.then(() => {
-  atualizar(); irParaAtual();
+  atualizar(); irParaAtual(); setTimeout(oferecerPresente, 500); // depois das novidades, se houver
   addEventListener('imagens-perdidas', () => { if ($('#batalha').hidden) atualizar(); }); // imagens que chegaram depois
 });
 window.jogo = { tela, jogar, lutar, desafios: desafiosDeHoje }; // usado pelos testes de tela

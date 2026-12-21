@@ -1,6 +1,7 @@
 // Teste de ponta a ponta num celular emulado: node tests/tela.mjs [pasta para capturas] [largura] [altura]
 import assert from 'node:assert/strict';
 import { abrir, espera } from '../ferramentas/navegador.js';
+import { jogarAteVencer } from './vencer.mjs';
 const [pasta, w, h] = [process.argv[2], +process.argv[3] || 390, +process.argv[4] || 844];
 const n = await abrir({ w, h });
 const foto = nome => pasta && n.foto(`${pasta}/${nome}.png`);
@@ -8,7 +9,28 @@ const clicar = async s => { const q = await n.js(`(()=>{const e=${s};e.scrollInt
 const texto = t => `[...document.querySelectorAll('button')].find(b=>b.checkVisibility()&&b.textContent.trim().startsWith('${t}'))`;
 const naJanela = t => `[...document.querySelectorAll('#janela button')].find(b=>b.textContent.trim()==='${t}')`;
 const ate = async (cond, seg) => { for (let i = 0; i < seg * 10; i++) { if (await n.js(cond)) return; await espera(100); } assert.fail('demorou: ' + cond); };
+// presente diário já recebido hoje, para a janela dele não cobrir os outros testes
+const HOJE = `(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})()`;
 try {
+  await n.pronto();
+  // na primeira abertura o presente do dia se oferece sozinho, entrega uma vez e não volta
+  await ate(`document.querySelector('#janela').open`, 5); await foto('presente');
+  assert.equal(await n.js(`document.querySelector('#j-titulo').textContent`), 'Presente do dia');
+  assert.equal(await n.js(`document.querySelectorAll('#janela .semana li').length`), 7);
+  await clicar(naJanela('Receber')); await espera(300); await foto('presente-recebido');
+  assert.equal(await n.js(`document.querySelector('#ouro-n').textContent`), '60');
+  assert.equal(await n.js(`JSON.parse(localStorage['peteleco-v1']).semana.ultimo===${HOJE}`), true);
+  await clicar(naJanela('Pronto')); await espera(600); assert.equal(await n.js(`document.querySelector('#janela').open`), false);
+  await n.recarregar(); await espera(1200); assert.equal(await n.js(`document.querySelector('#janela').open`), false, 'recebido hoje: não oferece de novo');
+  // quarto dia depois de três seguidos, no sétimo dia sai o baú raro
+  await n.js(`(()=>{const s=JSON.parse(localStorage['peteleco-v1']),d=new Date();d.setDate(d.getDate()-1);s.semana={ultimo:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),seguidos:6};s.equip={};localStorage['peteleco-v1']=JSON.stringify(s)})()`);
+  await n.recarregar(); await ate(`document.querySelector('#janela').open`, 5); await foto('presente-7');
+  assert.match(await n.js(`document.querySelector('#j-corpo').textContent`), /7 dias seguidos/);
+  await clicar(naJanela('Receber')); await ate(`document.querySelector('#janela .item')`, 4); await espera(500); await foto('presente-bau');
+  assert.deepEqual(await n.js(`(()=>{const s=JSON.parse(localStorage['peteleco-v1']);return [s.semana.seguidos,s.gemas]})()`), [7, 10]);
+  await clicar(naJanela('Pronto')); await clicar(`document.querySelector('[data-aba=desafios]')`); await espera(200); await foto('presente-aba');
+  assert.equal(await n.js(`document.querySelectorAll('#semana .feito').length`), 7);
+  await n.js(`localStorage['peteleco-v1']=JSON.stringify({semana:{ultimo:${HOJE},seguidos:1}})`); await n.recarregar();
   await clicar(`document.querySelectorAll('.no')[0]`);
   // a ficha da fase mostra as quatro metas, com o prêmio de cada uma
   assert.equal(await n.js(`document.querySelectorAll('#janela .metas li').length`), 4);
@@ -71,8 +93,8 @@ try {
   // ouro vira treino e o progresso fica salvo
   await clicar(`document.querySelector('[data-aba=herois]')`); await clicar(`document.querySelector('#treinar-guerreiro')`);
   assert.equal(await n.js(`JSON.parse(localStorage['peteleco-v1']).niveis.guerreiro`), 2);
-  await n.js(`localStorage['peteleco-v1']=JSON.stringify({fase:15,ouro:900,estrelas:Array(15).fill(2),niveis:{guerreiro:4,curandeira:3,arqueira:3,guardia:3,mago:3,gelida:3,ladino:3,barda:8}})`);
-  await n.cmd('Page.reload'); await espera(1200); await foto('trilha-fim');
+  await n.js(`localStorage['peteleco-v1']=JSON.stringify({semana:{ultimo:${HOJE},seguidos:2},fase:15,ouro:900,estrelas:Array(15).fill(2),niveis:{guerreiro:4,curandeira:3,arqueira:3,guardia:3,mago:3,gelida:3,ladino:3,barda:8}})`);
+  await n.recarregar(); await foto('trilha-fim');
   await n.js(`document.querySelector('#trilha').scrollTop=750`); await espera(150); await foto('trilha-meio');
   await clicar(`document.querySelector('[data-aba=herois]')`); await foto('herois');
   await clicar(texto('Escalar')); await foto('troca'); await clicar(`document.querySelector('.trocas button')`);
@@ -80,7 +102,7 @@ try {
   // baús: sem gemas não abre; com gemas, o raro sempre traz peça, que vai para o herói e fica salva
   assert.equal(await n.js(`[...document.querySelectorAll('#baus button')].every(b=>b.disabled)`), true);
   await n.js(`(()=>{const s=JSON.parse(localStorage['peteleco-v1']);s.gemas=60;localStorage['peteleco-v1']=JSON.stringify(s)})()`);
-  await n.cmd('Page.reload'); await espera(1200);
+  await n.recarregar();
   assert.equal(await n.js(`document.querySelector('#gemas-n').textContent`), '60');
   await clicar(`document.querySelector('[data-aba=herois]')`);
   const ouroBau = await n.js(`JSON.parse(localStorage['peteleco-v1']).ouro`);
@@ -121,23 +143,16 @@ try {
   assert.equal(await n.js(`jogo.tela.arrumando&&jogo.tela.estado.jogadas===0&&document.querySelector('#b-nome').textContent`), '15. Ninho do Dragão');
   await clicar(`document.querySelector('#pausar')`); await clicar(texto('Sair para a trilha'));
   // desafios do dia: escolhe o time, vence, ganha o prêmio uma vez só
-  const vencer = async () => {
-    await n.js(`jogo.tela.iniciar();jogo.tela.estado.discos.forEach(d=>{if(d.time)d.hp=1;else d.hp=d.hpMax=900})`);
-    for (let i = 0; i < 25 && !(await n.js(`jogo.tela.estado?.fim`)); i++) {
-      if (!(await n.js(`jogo.tela.minhaVez()`))) { await espera(300); i--; continue; }
-      const t = await n.js(`(()=>{const b=jogo.tela.estado,d=b.discos.find(x=>x.id===jogo.tela.selecionado),m=b.discos.filter(x=>x.vivo&&x.time)[0],p=jogo.tela.naPagina(d.id),a=Math.atan2(m.y-d.y,m.x-d.x);return{...p,ax:p.x+Math.cos(a)*118*p.esc,ay:p.y+Math.sin(a)*118*p.esc}})()`);
-      await n.puxar(t.x, t.y, t.ax, t.ay); await n.toque('touchEnd'); await espera(300);
-    }
-    await ate(`document.querySelector('#janela').open`, 10);
-  };
+  const vencer = () => jogarAteVencer(n);
   await clicar(`document.querySelector('[data-aba=desafios]')`); await espera(200); await foto('desafios');
   assert.equal(await n.js(`document.querySelectorAll('.desafio').length`), 3);
   const premio = await n.js(`jogo.desafios()[0].premio`), ouro0 = await n.js(`JSON.parse(localStorage['peteleco-v1']).ouro`);
   await clicar(texto('Escolher o time')); await foto('escolha');
-  assert.match(await n.js(`document.querySelector('.escolha').nextElementSibling.textContent`), /4 de 4/);
+  assert.match(await n.js(`document.querySelector('.escolha').nextElementSibling.textContent`), /(4 de 4|3 de 3)/);
+  assert.equal(await n.js(`document.querySelector('#janela .regra').textContent===jogo.desafios()[0].regra`), true);
   await clicar(`document.querySelector('.escolha button[aria-pressed=true]')`); assert.equal(await n.js(`${naJanela('Jogar o desafio')}.disabled`), true);
   await clicar(`document.querySelector('.escolha button[aria-pressed=false]')`); assert.equal(await n.js(`${naJanela('Jogar o desafio')}.disabled`), false);
-  await clicar(naJanela('Jogar o desafio')); assert.match(await n.js(`document.querySelector('#b-nome').textContent`), /^(Patrulha|Emboscada|Cerco) /);
+  await clicar(naJanela('Jogar o desafio')); assert.equal(await n.js(`document.querySelector('#b-nome').textContent===jogo.desafios()[0].nome&&document.querySelector('#dica').textContent===jogo.desafios()[0].regra`), true);
   await vencer(); await foto('desafio-vencido');
   assert.equal(await n.js(`document.querySelector('#j-titulo').textContent`), 'Desafio vencido!');
   assert.equal(await n.js(`JSON.parse(localStorage['peteleco-v1']).ouro`), ouro0 + premio);

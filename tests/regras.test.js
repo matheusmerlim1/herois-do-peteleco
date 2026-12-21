@@ -8,6 +8,7 @@ import * as P from '../js/progresso.js';
 import * as D from '../js/desafios.js';
 import * as M from '../js/metas.js';
 import * as T from '../js/tesouro.js';
+import * as S from '../js/semana.js';
 
 const CIMA = -Math.PI / 2;
 const dentro = (pol, x, y) => {
@@ -190,16 +191,17 @@ test('arrumação: só na faixa de baixo, sem encostar, troca de lugar e repete 
   assert.deepEqual(P.validar({ ...P.novo(), formacao: forma }).formacao, forma.map(q => q.map(Math.round)));
 });
 test('desafios do dia: iguais no mesmo dia, mudam no outro, tudo cabe na arena e o prêmio sai uma vez', () => {
-  const p = P.novo(); p.fase = 30; p.niveis.mago = 3; p.niveis.barda = 2;
+  const p = P.novo(); p.fase = 40; p.niveis.mago = 3; p.niveis.barda = 2;
   const a = D.gerar(D.novoDia(p, '2026-12-18')), b = D.gerar(D.novoDia(p, '2026-12-18'));
   assert.deepEqual(a, b); assert.notDeepEqual(a, D.gerar(D.novoDia(p, '2026-12-19')));
   assert.deepEqual(a.map(d => d.dificuldade), ['Fácil', 'Médio', 'Difícil']); assert.ok(a[1].equipe.every(h => p.niveis[h]) && !a[0].equipe);
   assert.ok(a[0].premio < a[1].premio && a[1].premio < a[2].premio);
   for (let dia = 1; dia <= 200; dia++) for (const base of [1, 5, 12]) {
     const q = { ...p, equipe: ['guerreiro', 'curandeira', 'arqueira', 'guardia'], niveis: { ...p.niveis, guerreiro: base, curandeira: base, arqueira: base, guardia: base } };
-    for (const d of D.gerar(D.novoDia(q, `2027-01-${dia}`))) {
+    for (const d of D.gerar(D.novoDia(q, new Date(Date.UTC(2027, 0, dia)).toISOString().slice(0, 10)))) {
       const pol = ARENAS[d.fase.arena], c = [...d.fase.ini.map(([t, x, y]) => ({ t, x, y, r: INIMIGOS[t].r })), ...d.fase.obs.map(([t, x, y, r]) => ({ t, x, y, r })), ...POSICOES.map(([x, y]) => ({ t: 'herói', x, y, r: 33 }))];
-      assert.ok(d.fase.ini.length >= 3, `${d.nome}: monstros demais para a arena ${d.fase.arena}`);
+      assert.equal(d.fase.ini.length, D.REGRAS[d.fase.regra.tipo].quantos[d.k] + (d.fase.regra.chefe ? 1 : 0), `${d.nome}: monstros demais para a arena ${d.fase.arena}`);
+      assert.equal(d.alvos.length, d.fase.regra.objetivo === 'marcas' ? 3 : 0, `${d.nome}: marcas na arena ${d.fase.arena}`); if (d.equipe) assert.equal(d.equipe.length, d.vagas);
       c.forEach((u, i) => { assert.ok(dentro(pol, u.x, u.y) && borda(pol, u.x, u.y) >= u.r, `${d.nome}: ${u.t} fora`); c.slice(i + 1).forEach(v => assert.ok(Math.hypot(u.x - v.x, u.y - v.y) >= u.r + v.r, `${d.nome}: ${u.t} sobre ${v.t}`)); });
     }
   }
@@ -243,7 +245,7 @@ test('metas: contam derrubadas na mesma jogada, com o especial e no barril; a IA
   const k = clonar(e); k.marca.quedas = 9; k.marca.armadilha = 5; assert.equal(e.marca.armadilha, 1); assert.notEqual(e.marca.quedas, 9);
 });
 test('metas: toda fase tem quatro possíveis e o ouro de cada uma sai uma vez só', () => {
-  assert.equal(FASES.length, 30);
+  assert.equal(FASES.length, 40);
   FASES.forEach((f, i) => {
     const ms = M.metasDaFase(i), obs = new Set(f.obs.map(o => o[0]));
     assert.equal(ms.length, 4);
@@ -259,7 +261,7 @@ test('metas: toda fase tem quatro possíveis e o ouro de cada uma sai uma vez s�
     }
   });
   const tudo = fim => ({ fim, maiorCombo: 99, rodada: 1, marca: { maisQuedas: 9, especial: 9, armadilha: 9 }, discos: [{ time: HEROI, hp: 10, hpMax: 10 }], alvos: [{ pego: true }, { pego: true }] });
-  for (const i of [0, 9, 29]) {
+  for (const i of [0, 9, 29, 39]) {
     const tipos = M.metasDaFase(i).map(m => m.final);
     assert.deepEqual(M.conferir(tudo(''), i), tipos.map(f => !f), 'sem vitória, as metas do fim não contam');
     const p = P.novo(), r = M.premiarMetas(p, i, tudo('vitoria'));
@@ -273,7 +275,7 @@ test('metas: toda fase tem quatro possíveis e o ouro de cada uma sai uma vez s�
   assert.equal(M.premiarMetas(p, 4, tudo('vitoria')).ouro, 2 * M.premioMeta(4)); // só as que faltavam
   assert.equal(M.premiarMetas(p, 4, { ...tudo('vitoria'), alvos: [] }).ouro, 0); // sem marcas no campo não conta
   assert.deepEqual(P.validar({ metas: [7, 19, -1, 'x', 2.7, 15] }).metas.slice(0, 7), [7, 15, 0, 0, 2, 15, 0]);
-  assert.equal(P.validar({}).metas.length, 30);
+  assert.equal(P.validar({}).metas.length, 40);
   assert.equal(M.premioMeta(0), 30); assert.equal(M.premioMeta(29), 145);
 });
 
@@ -356,4 +358,80 @@ test('discos: cada personagem tem imagem PNG quadrada, com transparência e leve
     assert.ok([4, 6].includes(f[25]) || f.includes('tRNS'), `${tipo}: sem fundo transparente`);
     assert.ok(f.length < 1.5e6, `${tipo}: arquivo pesado demais para o celular`);
   }
+});
+
+test('presente diário: cresce a cada dia seguido, volta ao começo se pular e sai uma vez por dia', () => {
+  const dia = n => new Date(Date.UTC(2026, 11, 28 + n)).toISOString().slice(0, 10); // atravessa o fim do ano
+  const p = P.novo(), saidas = [];
+  for (let n = 0; n < 15; n++) {
+    const antes = { ouro: p.ouro, gemas: p.gemas }, s = S.situacao(p, dia(n)), g = S.receber(p, dia(n));
+    assert.deepEqual([s.pode, s.seguidos, s.k, s.perdeu], [true, n + 1, n % 7, false]);
+    assert.ok(p.ouro >= antes.ouro + g.ouro); assert.equal(p.gemas, antes.gemas + g.gemas, 'baú de presente não gasta gemas');
+    assert.equal(!!g.saiu, g.bau >= 0); if (g.saiu) assert.ok(p.ouro >= antes.ouro + g.ouro + T.BAUS[g.bau].ouro[0]);
+    assert.equal(S.receber(p, dia(n)), null, 'uma vez por dia'); assert.equal(S.situacao(p, dia(n)).pode, false);
+    saidas.push(g);
+  }
+  for (let k = 1; k < 7; k++) assert.ok(saidas[k].ouro > saidas[k - 1].ouro);
+  assert.equal(saidas[6].bau, 2); assert.equal(saidas[7].k, 0);
+  // pulou um dia
+  const s = S.situacao(p, dia(16)); assert.deepEqual([s.pode, s.seguidos, s.k, s.perdeu], [true, 1, 0, true]);
+  // relógio um dia para trás espera; data absurda no futuro não prende o jogador
+  assert.equal(S.situacao(p, dia(13)).pode, false); assert.equal(S.situacao(p, dia(-40)).pode, true);
+  // horário de verão e virada de mês contam como um dia só
+  assert.equal(S.situacao({ fase: 0, semana: { ultimo: '2028-02-28', seguidos: 3 } }, '2028-02-29').seguidos, 4);
+  assert.equal(S.situacao({ fase: 0, semana: { ultimo: '2028-02-29', seguidos: 3 } }, '2028-03-01').seguidos, 4);
+  // o ouro acompanha a trilha e o registro sobrevive ao salvar; estragado, recomeça
+  assert.equal(S.presente({ fase: 0 }, 0).ouro, 60); assert.equal(S.presente({ fase: 40 }, 0).ouro, 300);
+  assert.deepEqual(P.validar(JSON.parse(JSON.stringify(p))).semana, p.semana);
+  for (const ruim of [5, {}, { ultimo: 'ontem', seguidos: 2 }, { ultimo: '2026-99-99', seguidos: 2 }]) assert.equal(P.validar({ semana: ruim }).semana, null);
+});
+test('cacto espeta quem bate nele e o raio salta entre os heróis (no chefe, por todos)', () => {
+  const c = cena([['guerreiro', 200, 400]], [['cacto', 200, 250]]); lancar(c, 1, CIMA, 1); rodar(c);
+  assert.ok(c.discos[0].hp < c.discos[0].hpMax && c.discos[1].hp < c.discos[1].hpMax);
+  for (const [tipo, feridos] of [['nuvem', 2], ['tita', 4]]) {
+    const b = cena([['guerreiro', 200, 420], ['curandeira', 60, 560], ['arqueira', 340, 560], ['mago', 200, 570]], [[tipo, 200, 250]]);
+    b.vez = MONSTRO; lancar(b, 5, -CIMA, .7);
+    for (let i = 0; i < 400 && !b.ev.some(e => e.t === 'raio'); i++) passo(b);
+    assert.equal(b.ev.filter(e => e.t === 'raio').length, feridos - 1);
+    assert.equal(b.discos.filter(d => d.time === HEROI && d.hp < d.hpMax).length, feridos, tipo);
+  }
+});
+test('quem parou na fase 30 continua na 31 com tudo o que tinha', () => {
+  const v = P.validar({ ...P.novo(), fase: 30, estrelas: Array(30).fill(3), metas: Array(30).fill(15), ouro: 500 });
+  assert.equal(v.fase, 30); assert.equal(v.estrelas.length, 40); assert.deepEqual([v.estrelas[29], v.estrelas[30], v.metas[29], v.metas[30]], [3, 0, 15, 0]);
+});
+
+test('desafios: três regras diferentes por dia, nenhuma repetida do dia anterior, e lugares variados', () => {
+  const dias = Array.from({ length: 400 }, (_, n) => new Date(Date.UTC(2026, 11, 15 + n)).toISOString().slice(0, 10));
+  let ontem = []; const p = P.novo(); p.fase = 40;
+  dias.forEach((dia, n) => {
+    const r = D.regrasDoDia(dia);
+    assert.equal(new Set(r).size, 3); assert.ok(r.every(x => D.REGRAS[x] && !ontem.includes(x)), `${dia}: ${r} depois de ${ontem}`);
+    ontem = r;
+    const ds = D.gerar(D.novoDia(p, dia)); assert.equal(new Set(ds.map(d => d.nome)).size, 3); assert.equal(new Set(ds.map(d => d.lugar)).size, 3); assert.equal(new Set(ds.map(d => d.fase.arena)).size, 3);
+    assert.ok(ds.every(d => d.regra.length > 20 && d.regra.length < 95 && !/undefined|NaN/.test(d.regra)));
+  });
+});
+test('regras dos desafios: prazo, protegido, ondas, objetivo e barra rápida', () => {
+  const luta = (regra, equipe, ini, alvos = []) => criarBatalha({ arena: 'patio', nivel: 1, ini, obs: [], regra }, equipe, {}, alvos);
+  const jogar = (b, id, ang = CIMA, f = .1) => { lancar(b, id, ang, f); rodar(b); };
+  // prazo: a rodada seguinte ao limite é derrota
+  let b = luta({ rodadas: 1 }, ['guerreiro'], [['golem', 200, 80]]); jogar(b, 1); assert.equal(b.fim, ''); jogar(b, 2, CIMA); assert.equal(b.fim, 'derrota');
+  // protegido: caiu, perdeu, mesmo com os outros de pé
+  b = luta({ guarda: true }, INICIAL, [['golem', 200, 80]]); b.discos[0].vivo = false; b.discos[0].hp = 0; jogar(b, 2); assert.equal(b.fim, 'derrota');
+  b = luta({ guarda: true }, INICIAL, [['golem', 200, 80]]); b.discos[1].vivo = false; b.discos[1].hp = 0; jogar(b, 1); assert.equal(b.fim, '');
+  // ondas: a segunda turma chega dentro do campo e só depois dela vem a vitória
+  b = luta({ ondas: 2 }, ['guerreiro'], [['gosma', 115, 200], ['gosma', 300, 100]]); b.discos[1].hp = 1; b.discos[2].vivo = false; b.discos[2].hp = 0;
+  jogar(b, 1, CIMA, 1); assert.equal(b.fim, ''); assert.equal(b.onda, 2);
+  const novos = b.discos.filter(d => d.time === MONSTRO && d.vivo); assert.equal(novos.length, 2);
+  for (const d of novos) { assert.ok(dentro(b.arena, d.x, d.y)); for (const o of b.discos) if (o !== d && o.vivo) assert.ok(Math.hypot(o.x - d.x, o.y - d.y) >= o.r + d.r - 2); }
+  for (const d of novos) { d.hp = 0; d.vivo = false; } b.vez = HEROI; b.fase = 'mirar'; jogar(b, 1); assert.equal(b.fim, 'vitoria');
+  // objetivo: as marcas ou o combo dão a vitória com monstros de pé; derrubar todos só chama mais
+  b = luta({ objetivo: 'marcas' }, ['guerreiro'], [['golem', 300, 80]], [[115, 400], [115, 330]]); jogar(b, 1, CIMA, 1); assert.equal(b.fim, 'vitoria');
+  b = luta({ objetivo: 'combo', n: 3 }, ['guerreiro'], [['golem', 300, 80]]); b.maiorCombo = 3; jogar(b, 1); assert.equal(b.fim, 'vitoria');
+  b = luta({ objetivo: 'combo', n: 3 }, ['guerreiro'], [['gosma', 115, 200]]); b.discos[1].hp = 1; jogar(b, 1, CIMA, 1); assert.equal(b.fim, ''); assert.equal(b.onda, 2);
+  // a IA pensa numa cópia: nada disso mexe na luta de verdade
+  const antes = JSON.stringify([b.onda, b.discos.length, b.fim]); escolher(b, { amostras: 10 }); assert.equal(JSON.stringify([b.onda, b.discos.length, b.fim]), antes);
+  const cheia = r => { const c = luta(r, ['guerreiro'], [['golem', 115, 300]]); jogar(c, 1, CIMA, 1); return c.energia; };
+  assert.ok(cheia({ energia: 3 }) >= 2 * cheia(null));
 });

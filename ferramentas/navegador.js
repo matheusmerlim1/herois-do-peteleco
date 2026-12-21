@@ -50,7 +50,10 @@ export async function abrir({ w = 390, h = 844, dpr = 2, caminho = '/index.html'
     return r.result.value;
   };
   const toque = (type, x, y) => cmd('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-  return { base, js, cmd, erros, toque,
+  // recarrega e espera o jogo desenhar a trilha (tempo fixo falha com o PC ocupado); a página velha não grava mais por cima do save dado
+  const pronto = async () => { for (let i = 0; i < 200; i++) { if (await js(`!window.velha&&!!window.jogo&&!!document.querySelector('.no')`).catch(() => false)) return; await espera(100); } throw new Error('o jogo não abriu em 20 s'); };
+  const recarregar = async save => { await pronto(); if (save) await js(`localStorage['peteleco-v1']=${JSON.stringify(save)}`); await js('window.velha=1;Storage.prototype.setItem=()=>{}'); await cmd('Page.reload'); await pronto(); await espera(300); };
+  return { base, js, cmd, erros, toque, pronto, recarregar,
     foto: async arquivo => fs.writeFileSync(arquivo, Buffer.from((await cmd('Page.captureScreenshot', { format: 'png' })).data, 'base64')),
     tocarEm: async (x, y) => { await toque('touchStart', x, y); await toque('touchEnd'); await espera(250); },
     puxar: async (x, y, ax, ay) => { // encosta e arrasta, sem soltar

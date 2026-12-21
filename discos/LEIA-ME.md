@@ -4,7 +4,7 @@
 |---|---|
 | `herois/` e `monstros/` | **As imagens que o jogo usa.** Só o personagem, com fundo transparente. |
 | `completos/` | O disco inteiro, como aparece no jogo (1024×1024). Só para ver; o jogo não lê daqui. |
-| `folha.png` | Os 30 discos juntos, com os nomes. |
+| `folha.png` | Os 38 discos juntos, com os nomes. |
 
 ## Trocar um desenho
 
@@ -12,7 +12,7 @@
 2. Recarregue o jogo. Para atualizar `completos/` e `folha.png`: `node ferramentas/discos.js`.
 
 A arte cartoon é gerada por `ferramentas/cartoon.js`. Para voltar um disco a ela: `node ferramentas/cartoon.js guerreiro`.
-Sem nome, o comando refaz os 30 e **grava por cima** das suas imagens.
+Sem nome, o comando refaz os 38 e **grava por cima** das suas imagens.
 
 A imagem deve ser:
 - PNG quadrado, de preferência 512×512, com **fundo transparente**;

@@ -147,6 +147,7 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     }
     if (e.t === 'cura') { if (e.q) texto(e.x, e.y, '+' + e.q, '#9df58b'); anel(e.x, e.y, 44, '#9df58b'); tocar('cura'); aoMudar(); }
     if (e.t === 'flecha') { fx.push({ t: 'flecha', ...e, vida: .16, d: .16 }); tocar('flecha'); }
+    if (e.t === 'raio') { fx.push({ t: 'raio', ...e, vida: .32, d: .32 }); anel(e.ax, e.ay, 34, '#fff27a'); tocar('raio'); }
     if (e.t === 'explosao') { fx.push({ t: 'explosao', ...e, vida: .5, d: .5 }); poeira(e.x, e.y, 16, '#ffb12e', 320); tremer(.6); tocar('explosao'); vibrar(50); }
     if (e.t === 'escudo') { anel(e.x, e.y, 46, '#ffe08a'); texto(e.x, e.y, 'Escudo', '#ffe08a', 18); tocar('escudo'); }
     if (e.t === 'furia') { anel(e.x, e.y, 46, '#ff9ccb'); texto(e.x, e.y, 'Fúria', '#ffb3d7', 18); tocar('furia'); }
@@ -156,6 +157,8 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     if (e.t === 'divide') { poeira(e.x, e.y, 18, '#8fe05a', 260); texto(e.x, e.y, 'Dividiu!', '#b9ec8c', 20); }
     if (e.t === 'morte') { const d = doDisco(e.id); if (d.time !== HEROI) { const g = gemasDoMonstro(d.chefe); if (g) { gemas += g; fx.push({ t: 'gema', x: d.x, y: d.y, n: g, vida: 1.1, d: 1.1 }); tocar('cura', .6); } } ver(e.id).some = .35; poeira(d.x, d.y, 18, d.time ? '#ff9d7a' : '#ffe9a9', 280); tocar('morte'); tremer(.3); if (!vivos(b, d.time).length) { final = { x: d.x, y: d.y, t: 1 }; trava = .13; tremer(.5); } aoMudar(); }
     if (e.t === 'parede' || e.t === 'toque') { tocar(e.t, f); poeira(e.x, e.y, 3, '#fff3d6', 90); const l = doDisco(b.lancado); if (Math.hypot(l.x - e.x, l.y - e.y) < l.r * 2) amassar(l.id, Math.atan2(l.vy, l.vx), f); }
+    if (e.t === 'chega') { anel(e.x, e.y, 60, '#ff8d7a'); poeira(e.x, e.y, 12, '#fff3c4', 200); }
+    if (e.t === 'onda') { fx.push({ t: 'nome', s: 'Lá vem mais!', vida: 1.2, d: 1.2 }); tocar('furia'); aoMudar(); }
     if (e.t === 'cristal') { poeira(e.x, e.y, 20, '#c9f2ff', 260); anel(e.x, e.y, 36, '#c9f2ff'); tremer(.18); tocar('gelo'); vibrar(15); }
     if (e.t === 'alvo') { anel(e.x, e.y, 34, '#ffe066'); poeira(e.x, e.y, 12, '#ffe066', 200); texto(e.x, e.y - 10, `${e.n}/${e.de}`, '#ffe066', 24); tocar('cura'); vibrar(15); aoMudar(); }
     if (e.t === 'alvosVoltam') { for (const a of b.alvos) anel(a.x, a.y, 30, '#fff3c4'); aoDizer('As marcas voltaram: pegue todas na mesma jogada.'); }
@@ -250,6 +253,11 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
     if (d.veneno) for (let i = 0; i < 3; i++) { const f = (agora * .8 + i / 3) % 1; c.globalAlpha = 1 - f; c.fillStyle = '#a5ea4f'; circ(d.x + (i - 1) * r * .6, d.y + r * .3 - f * r * 1.3, 3.5); c.fill(); c.globalAlpha = 1; }
     if (d.escudo) { c.lineWidth = 3.5; c.strokeStyle = '#ffe08a'; c.setLineDash([9, 5]); circ(d.x, d.y, r + 3); c.stroke(); c.setLineDash([]); }
     if (d.furia > 1) { c.lineWidth = 3; c.strokeStyle = '#ff6fb0'; c.beginPath(); for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, q = r + (i % 2 ? 3 : 9); c.lineTo(d.x + Math.cos(a) * q, d.y + Math.sin(a) * q); } c.closePath(); c.stroke(); }
+    if (b.regra?.guarda && d === b.discos[0]) { // coroa de quem precisa ser protegido
+      const y = d.y - r - 8 + (calmo() ? 0 : Math.sin(agora * 3) * 2);
+      c.beginPath(); for (const [a, h] of [[-15, 6], [-17, -9], [-8, -2], [0, -13], [8, -2], [17, -9], [15, 6]]) c.lineTo(d.x + a, y + h); c.closePath();
+      c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = TINTA; c.stroke(); c.fillStyle = '#ffd23c'; c.fill();
+    }
     // vida: número dentro do disco
     const n = Math.max(0, Math.round(v.hp));
     escrever(n, d.x, d.y + r * .57, r * (d.chefe ? .52 : .68), v.hp / d.hpMax > .3 ? '#fff' : '#ffb09c');
@@ -348,6 +356,13 @@ export function criarTela(canvas, { aoMudar, aoFim, aoDizer }) {
       c.save(); c.translate(f.x + (f.ax - f.x) * k, f.y + (f.ay - f.y) * k); c.rotate(a); c.lineCap = 'round';
       c.strokeStyle = TINTA; c.lineWidth = 7; c.beginPath(); c.moveTo(-26, 0); c.lineTo(6, 0); c.stroke(); c.strokeStyle = '#ffe9a9'; c.lineWidth = 3.5; c.stroke();
       c.beginPath(); c.moveTo(16, 0); c.lineTo(2, -7); c.lineTo(2, 7); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = TINTA; c.stroke(); c.restore();
+    }
+    if (f.t === 'raio') { // zigue-zague entre os dois heróis
+      const dx = f.ax - f.x, dy = f.ay - f.y, L = Math.hypot(dx, dy) || 1, n = Math.max(3, Math.round(L / 26));
+      c.beginPath(); c.moveTo(f.x, f.y);
+      for (let i = 1; i < n; i++) { const k = i / n, v = (i % 2 ? 11 : -11) * (.6 + q * .4); c.lineTo(f.x + dx * k - dy / L * v, f.y + dy * k + dx / L * v); }
+      c.lineTo(f.ax, f.ay); c.lineJoin = c.lineCap = 'round'; c.globalAlpha = Math.min(1, q * 2);
+      for (const [cor, w] of [[TINTA, 11], ['#ffd23c', 6.5], ['#fffbd6', 2.5]]) { c.strokeStyle = cor; c.lineWidth = w; c.stroke(); } c.globalAlpha = 1;
     }
     if (f.t === 'gema') { // gema subindo de onde o monstro caiu
       const y = f.y - 20 - (1 - q) * 46, s = q > .85 ? 1 + (q - .85) * 3 : 1;
