@@ -20,11 +20,13 @@ import org.json.JSONObject;
 
 /**
  * Ao abrir, procura versão nova nas releases do GitHub, baixa o APK e instala.
- * O Android só aceita o pacote se for o mesmo app com a mesma assinatura. Na primeira vez ele pede
- * confirmação; depois, do Android 12 em diante, costuma atualizar sem perguntar.
+ * O Android só aceita o pacote se for o mesmo app com a mesma assinatura. Primeiro tenta a instalação
+ * direta (PackageInstaller), que do Android 12 em diante costuma atualizar sem perguntar. Se o sistema
+ * recusar (alguns celulares, como os com MIUI, recusam às vezes), abre a tela "Instalar" do próprio
+ * Android com o APK já baixado, o mesmo caminho de quando se toca num APK baixado.
  */
 final class Atualizador {
-    interface Aviso { void pronta(String versao, String notas); void falhou(); }
+    interface Aviso { void pronta(String versao, String notas); void falhou(String motivo); }
     static final boolean LOJA = false;
 
     private static final String RELEASE = "https://api.github.com/repos/matheusmerlim1/herois-do-peteleco/releases/latest";
@@ -44,9 +46,13 @@ final class Atualizador {
             int s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             if (s == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent pergunta = i.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (pergunta != null) tela.startActivity(pergunta);
+                if (pergunta == null) { pelaTelaDoSistema("sem pergunta"); return; }
+                try { tela.startActivity(pergunta.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                catch (Exception e) { pelaTelaDoSistema("pergunta: " + e); }
+            } else if (s == PackageInstaller.STATUS_FAILURE_ABORTED) {
+                aviso.falhou("A instalação foi cancelada.");
             } else if (s != PackageInstaller.STATUS_SUCCESS) {
-                aviso.falhou();
+                pelaTelaDoSistema("status " + s + " " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
             }
         }
     };
@@ -60,6 +66,21 @@ final class Atualizador {
     }
     void encerrar() { tela.unregisterReceiver(resposta); }
 
+    /** Plano B: a tela "Instalar" do Android, com o APK que ficou no cache. */
+    void pelaTelaDoSistema(String porque) {
+        android.util.Log.w("Peteleco", "instalação direta recusada (" + porque + "): abrindo a tela do sistema");
+        tela.runOnUiThread(() -> {
+            try {
+                if (!Arquivo.arquivo(tela).exists()) throw new IOException("APK não está no cache");
+                tela.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Arquivo.endereco(), Arquivo.TIPO)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Exception e) {
+                android.util.Log.w("Peteleco", "tela do sistema: " + e);
+                aviso.falhou("O Android não deixou instalar agora (" + porque + ").");
+            }
+        });
+    }
+
     String versao() {
         try { return tela.getPackageManager().getPackageInfo(tela.getPackageName(), 0).versionName; }
         catch (Exception e) { return "0"; }
@@ -68,7 +89,7 @@ final class Atualizador {
     /** Notas da versão recém-instalada; vazio se não acabou de atualizar. Só responde uma vez. */
     synchronized String novidades() {
         String notas = versao().equals(caixa.getString("versao", "")) ? caixa.getString("notas", "") : "";
-        if (!notas.isEmpty()) caixa.edit().clear().apply();
+        if (!notas.isEmpty()) { caixa.edit().clear().apply(); Arquivo.arquivo(tela).delete(); } // já atualizou: o APK do cache não serve mais
         return notas;
     }
 
@@ -103,6 +124,7 @@ final class Atualizador {
     }
 
     private void preparar(byte[] apk) throws IOException {
+        try (OutputStream f = new java.io.FileOutputStream(Arquivo.arquivo(tela))) { f.write(apk); } // guardado para o plano B
         PackageInstaller pi = tela.getPackageManager().getPackageInstaller();
         for (PackageInstaller.SessionInfo velha : pi.getMySessions()) pi.abandonSession(velha.getSessionId());
         PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -121,7 +143,7 @@ final class Atualizador {
         try (PackageInstaller.Session s = tela.getPackageManager().getPackageInstaller().openSession(id)) {
             int tipo = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
             s.commit(PendingIntent.getBroadcast(tela, 1, new Intent(ACAO).setPackage(tela.getPackageName()), tipo).getIntentSender());
-        } catch (Exception e) { aviso.falhou(); }
+        } catch (Exception e) { pelaTelaDoSistema("commit: " + e); }
     }
 
     private static byte[] ler(String endereco) throws IOException {

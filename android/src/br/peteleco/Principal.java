@@ -59,7 +59,7 @@ public class Principal extends Activity {
         setContentView(caixa);
         atualizador = new Atualizador(this, new Atualizador.Aviso() {
             @Override public void pronta(String v, String notas) { js("window.atualizacaoPronta&&atualizacaoPronta(" + JSONObject.quote(v) + "," + JSONObject.quote(notas) + ")"); }
-            @Override public void falhou() { js("window.atualizacaoFalhou&&atualizacaoFalhou()"); }
+            @Override public void falhou(String motivo) { js("window.atualizacaoFalhou&&atualizacaoFalhou(" + JSONObject.quote(motivo) + ")"); }
         });
         web.addJavascriptInterface(new Ponte(), "App");
         web.loadUrl(SITE);

@@ -7,7 +7,7 @@ import android.app.Activity;
  * (android/src), sem internet e sem instalar pacotes, que a Play não permite.
  */
 final class Atualizador {
-    interface Aviso { void pronta(String versao, String notas); void falhou(); }
+    interface Aviso { void pronta(String versao, String notas); void falhou(String motivo); }
     static final boolean LOJA = true;
 
     private final Activity tela;

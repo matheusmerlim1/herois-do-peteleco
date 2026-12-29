@@ -13,5 +13,7 @@
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
     </activity>
+    <!-- entrega o APK da atualização à tela "Instalar" do Android (só leitura, sem exportar) -->
+    <provider android:name=".Arquivo" android:authorities="br.peteleco.arquivo" android:exported="false" android:grantUriPermissions="true"/>
   </application>
 </manifest>
