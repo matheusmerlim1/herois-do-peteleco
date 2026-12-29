@@ -1,6 +1,6 @@
 // Joga cada regra dos desafios com o time no nível pedido e mostra a taxa de vitória em Fácil, Médio e Difícil.
 // uso: node ferramentas/balanco-desafios.js [dias] [regra…]   (sem regra, mede todas; dá para rodar várias ao mesmo tempo)
-import { HEROIS } from '../js/dados.js';
+import { HEROIS, FASES } from '../js/dados.js';
 import { criarBatalha, passo, lancar, armar, HEROI } from '../js/batalha.js';
 import { escolher } from '../js/ia.js';
 import { iaDaFase } from '../js/progresso.js';
@@ -12,7 +12,7 @@ for (const tipo of tipos) {
   const v = [0, 0, 0], jog = [0, 0, 0]; let n = 0;
   for (const base of [2, 6, 11]) for (let dia = 1; dia <= DIAS; dia++) {
     n++;
-    const p = { fase: 40, equipe: todos.slice(0, 4), niveis: Object.fromEntries(todos.map(h => [h, base])) };
+    const p = { fase: FASES.length, equipe: todos.slice(0, 4), niveis: Object.fromEntries(todos.map(h => [h, base])) };
     D.gerar(D.novoDia(p, `2027-03-${String(dia).padStart(2, '0')}`), [tipo, tipo, tipo]).forEach((d, k) => {
       const equipe = d.equipe || [0, 2, 4, 6].map(x => todos[(dia + x) % 8]).slice(0, d.vagas);
       const b = criarBatalha(d.fase, equipe, Object.fromEntries(todos.map(h => [h, d.exigido])), d.alvos);

@@ -50,7 +50,7 @@ export const REGRAS = {
   trio: { nome: 'Só Três', forca: .75, quantos: [3, 3, 4], monta: () => ({ time: 3 }), texto: () => 'Lute com três heróis em vez de quatro.' },
   poder: { nome: 'Poder Solto', forca: 1.15, quantos: [3, 4, 4], monta: () => ({ energia: 3 }), texto: () => 'A barra do especial enche três vezes mais rápido, mas os monstros estão mais fortes.' },
   barris: { nome: 'Campo de Barris', forca: 1.05, quantos: [3, 4, 4], monta: () => ({ barris: 5 }), texto: () => 'Cinco barris no campo. Exploda-os nos monstros, e longe dos seus!' },
-  chefe: { nome: 'Caça ao Chefe', forca: .7, quantos: [1, 2, 2], monta: () => ({ chefe: true }), texto: () => 'Um chefe defende o campo com a turma dele.' },
+  chefe: { nome: 'Caça ao Chefe', forca: .6, quantos: [1, 2, 2], monta: () => ({ chefe: true }), texto: () => 'Um chefe defende o campo com a turma dele.' },
 };
 const embaralhar = (lista, r) => { const l = [...lista]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const DIA0 = Date.UTC(2026, 11, 1) / 864e5;
