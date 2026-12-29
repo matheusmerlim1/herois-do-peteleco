@@ -26,7 +26,7 @@ Antes de cada fase, arrume seus heróis no campo e escolha quem vai primeiro.
 Cada fase tem quatro metas, como fazer um combo de 5 golpes, vencer em poucas rodadas, derrubar dois monstros de uma vez ou pegar as marcas douradas numa jogada só. Cumpra e ganhe ouro extra.
 
 ★ GEMAS, BAÚS E EQUIPAMENTOS
-Monstros derrubados soltam gemas. Troque por baús comuns, médios e raros, com ouro, espadas, arcos, escudos e outras peças que deixam seus heróis mais fortes.
+Monstros derrubados e vitórias dão gemas. Troque por baús comuns, médios e raros: todo baú traz armas, armaduras e amuletos para os heróis, e os melhores trazem mais peças e mais raras. Peça repetida sobe de nível, e dá para comprar e melhorar peças com ouro.
 
 ★ DESAFIOS DIÁRIOS, CADA UM COM SUA REGRA
 Proteja um herói, vença contra o relógio, enfrente ondas de monstros, lute num campo de barris e muito mais. São três desafios diferentes todo dia, em níveis Fácil, Médio e Difícil, com prêmio maior que o das fases. O jogo mostra o nível do seu time e o nível necessário para cada desafio.

@@ -1,5 +1,6 @@
 // Progresso salvo no aparelho: fases, estrelas, ouro, heróis e equipe.
 import { HEROIS, FASES } from './dados.js';
+import { lerEquip } from './tesouro.js';
 const CHAVE = 'peteleco-v1';
 export const NIVEL_MAX = 20;
 export const custo = nivel => 60 + 50 * (nivel - 1);
@@ -17,10 +18,7 @@ export function validar(p) {
   n.metas = FASES.map((_, i) => int(p.metas?.[i], 0, 15)); // uma marca por meta cumprida
   n.ouro = int(p.ouro, 0, 1e7);
   n.gemas = int(p.gemas, 0, 1e6);
-  for (const h in HEROIS) { // equipamento: raridade 0 (vazio) a 3 em cada vaga
-    const e = p.equip?.[h];
-    if (e && typeof e === 'object' && (e.arma || e.escudo)) n.equip[h] = { arma: int(e.arma, 0, 3), escudo: int(e.escudo, 0, 3) };
-  }
+  for (const h in HEROIS) { const e = lerEquip(p.equip?.[h]); if (e) n.equip[h] = e; } // equipamento: { arma: { r, n }, ... }
   for (const h in HEROIS) if (p.niveis?.[h]) n.niveis[h] = int(p.niveis[h], 1, NIVEL_MAX);
   const eq = Array.isArray(p.equipe) ? [...new Set(p.equipe)].filter(h => n.niveis[h]) : [];
   if (eq.length === 4) n.equipe = eq;
@@ -43,15 +41,15 @@ export const estrelasDe = perdidos => Math.max(1, 3 - perdidos);
 // Aplica a vitória e devolve o que foi ganho.
 export function premiar(p, i, perdidos) {
   const est = estrelasDe(perdidos), antes = p.estrelas[i];
-  const ouro = Math.round((70 + 18 * i) * (antes ? .4 : 1)) + 10 * Math.max(0, est - antes);
+  const ouro = Math.round((90 + 24 * i) * (antes ? .5 : 1)) + 15 * Math.max(0, est - antes), gemas = antes ? 1 : 3;
   p.estrelas[i] = Math.max(antes, est);
-  p.ouro += ouro; p.fase = Math.max(p.fase, i + 1);
+  p.ouro += ouro; p.gemas += gemas; p.fase = Math.max(p.fase, i + 1);
   const heroi = FASES[i].libera, liberou = heroi && !p.niveis[heroi] ? heroi : '';
   if (liberou) { // chega no nível médio do grupo, para já ser útil
     const ns = Object.values(p.niveis);
     p.niveis[heroi] = Math.max(1, Math.round(ns.reduce((a, b) => a + b, 0) / ns.length));
   }
-  return { est, ouro, liberou };
+  return { est, ouro, gemas, liberou };
 }
 export function treinar(p, h) {
   const n = p.niveis[h];

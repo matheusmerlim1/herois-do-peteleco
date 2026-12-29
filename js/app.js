@@ -187,13 +187,21 @@ function desenharHerois() {
     return li;
   }));
 }
-// As duas vagas do herói: arma (ataque) e escudo (vida)
+// As três vagas do herói: arma (ataque), armadura (vida) e amuleto (carga do especial), com a loja
+const tituloPeca = (h, v, pc) => { const nome = T.nomeDaPeca(h, v); return `${nome} ${T.nomeRaridade(nome, pc.r)}`; };
 function equipamento(h) {
   const e = p.equip[h] || {};
-  return el('ul', { className: 'equip', 'aria-label': 'Equipamento' }, ...['arma', 'escudo'].map(v => {
-    const nome = T.nomeDaPeca(h, v), r = e[v] || 0, li = el('li', {});
-    li.innerHTML = peca(nome, r, 34);
-    li.append(el('span', {}, r ? `${nome} ${T.nomeRaridade(nome, r)}: +${Math.round(T.RARIDADES[r - 1].bonus * 100)}% de ${T.efeito(v)}` : `${nome}: nenhum ainda`));
+  return el('ul', { className: 'equip', 'aria-label': 'Equipamento' }, ...T.VAGAS.map(v => {
+    const nome = T.nomeDaPeca(h, v), pc = e[v], li = el('li', {}), ic = el('span', { className: 'ic' }); ic.innerHTML = peca(nome, pc?.r || 0, 34);
+    const texto = el('span', { className: 'txt' }, pc ? `${tituloPeca(h, v, pc)} · nível ${pc.n}: ${T.textoBonus(v, pc)}` : `${nome}: nenhum ainda`);
+    li.append(ic, texto);
+    const loja = (rotulo, preco, falar, fazer) => {
+      const b = botao(rotulo + ' ', () => { const r = fazer(); if (!r) return; som.tocar('furia'); salvar(); atualizar(); $(`#loja-${h}-${v}`)?.focus(); }, 'curto mini');
+      b.id = `loja-${h}-${v}`; b.disabled = p.ouro < preco; b.append(el('span', { className: 'moeda' }), ` ${preco}`);
+      b.setAttribute('aria-label', `${falar}: ${preco} de ouro`); li.append(b);
+    };
+    if (!pc) loja('Comprar', T.RARIDADES[0].compra, `Comprar ${nome} comum para ${HEROIS[h].nome}`, () => T.comprar(p, h, v));
+    else if (pc.n < T.NIVEL_PECA) loja('Melhorar', T.precoMelhora(pc), `Melhorar ${tituloPeca(h, v, pc)} de ${HEROIS[h].nome} para o nível ${pc.n + 1}`, () => T.melhorar(p, h, v));
     return li;
   }));
 }
@@ -219,12 +227,13 @@ function abrirBau(k, presente = null) {
     if (!janela.open) return;
     cena.innerHTML = bau(k, true, 150); cena.classList.add('aberto'); som.tocar('vitoria'); som.vibrar(40);
     corpo.append(el('p', { className: 'ganho' }, el('span', { className: 'moeda' }), ` +${r.ouro} de ouro`));
-    if (r.peca) {
-      const { heroi, vaga, raridade, nova, venda } = r.peca, nome = T.nomeDaPeca(heroi, vaga), ic = el('span'); ic.innerHTML = peca(nome, raridade, 64);
-      const titulo = `${nome} ${T.nomeRaridade(nome, raridade)}`;
-      corpo.append(el('div', { className: 'item r' + raridade }, ic, el('div', {},
-        el('p', {}, el('b', {}, titulo), ` para ${HEROIS[heroi].nome}`),
-        el('p', {}, nova ? `Equipado! +${Math.round(T.RARIDADES[raridade - 1].bonus * 100)}% de ${T.efeito(vaga)}.` : `${HEROIS[heroi].nome} já tem um melhor ou igual: virou +${venda} de ouro.`))));
+    for (const x of r.pecas || []) {
+      const { heroi, vaga, raridade, tipo, nivel, venda } = x, nome = T.nomeDaPeca(heroi, vaga), ic = el('span'); ic.innerHTML = peca(nome, raridade, 64);
+      const quem = HEROIS[heroi].nome, bonus = T.textoBonus(vaga, { r: raridade, n: nivel });
+      const conta = tipo === 'nova' ? `Equipado! ${bonus}.` : tipo === 'subiu' ? `Igual à que ${quem} já tinha: subiu para o nível ${nivel}! Agora ${bonus}.`
+        : x.maximo ? `A de ${quem} já está no nível máximo: virou +${venda} de ouro.` : `${quem} já tem uma melhor: virou +${venda} de ouro.`;
+      corpo.append(el('div', { className: `item r${raridade}${tipo === 'subiu' ? ' subiu' : ''}` }, ic, el('div', {},
+        el('p', {}, el('b', {}, `${nome} ${T.nomeRaridade(nome, raridade)}`), ` para ${quem}`), el('p', {}, conta))));
     }
     fim.hidden = false; fim.querySelector('button').focus();
   }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 900);
@@ -325,7 +334,7 @@ function terminarDesafio(b) {
   som.tocar(ganhou ? 'vitoria' : 'derrota');
   if (ganhou) {
     const ouro = D.premiar(p, d); p.gemas += tela.gemas; salvar();
-    corpo.append(el('p', {}, el('b', {}, d.nome)), linhaGemas(tela.gemas), ouro ? el('p', {}, el('span', { className: 'moeda' }), ` +${ouro} de ouro`) : el('p', {}, 'O prêmio deste desafio já foi recebido hoje.'));
+    corpo.append(el('p', {}, el('b', {}, d.nome)), linhaGemas(tela.gemas + (ouro ? D.GEMAS_DESAFIO[d.k] : 0)), ouro ? el('p', {}, el('span', { className: 'moeda' }), ` +${ouro} de ouro`) : el('p', {}, 'O prêmio deste desafio já foi recebido hoje.'));
     if (b.maiorCombo > 1) corpo.append(el('p', {}, `Maior combo: ${b.maiorCombo} golpes`));
   } else corpo.append(el('p', {}, el('b', {}, 'Regra: '), d.regra), el('p', {}, `Este desafio pede time de nível ${d.exigido}. Treine os heróis${d.equipe ? '' : ', troque o time'} ou tente outra arrumação.`));
   abrir(ganhou ? 'Desafio vencido!' : 'Sua equipe caiu', [corpo, botoes(botao(ganhou ? 'Jogar de novo' : 'Tentar de novo', () => lutar(atual), ganhou ? 'fraco' : ''),
@@ -338,7 +347,7 @@ function terminar(b) {
   som.tocar(ganhou ? 'vitoria' : 'derrota');
   if (ganhou) {
     const g = P.premiar(p, i, p.equipe.length - vivos(b, HEROI).length), mt = M.premiarMetas(p, i, b); p.gemas += tela.gemas; salvar();
-    corpo.append(estrelas(g.est), el('p', {}, el('span', { className: 'moeda' }), ` +${g.ouro + mt.ouro} de ouro`), linhaGemas(tela.gemas), listaMetas(mt.lista, i));
+    corpo.append(estrelas(g.est), el('p', {}, el('span', { className: 'moeda' }), ` +${g.ouro + mt.ouro} de ouro`), linhaGemas(tela.gemas + g.gemas), listaMetas(mt.lista, i));
     if (b.maiorCombo > 1) corpo.append(el('p', {}, `Maior combo: ${b.maiorCombo} golpes`));
     if (g.est < 3) corpo.append(el('p', {}, 'Para três estrelas, vença sem perder nenhum herói.'));
     if (g.liberou) {

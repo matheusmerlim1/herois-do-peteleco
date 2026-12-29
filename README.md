@@ -31,7 +31,7 @@ Todo dia saem 3 desafios novos (fácil, médio e difícil), cada um com uma regr
 - `npm run balanco` (ou `node ferramentas/balanco.js 20 31-40`, dá para medir pedaços ao mesmo tempo): simula partidas e mostra a taxa de vitória de cada fase. Rodar ao mudar `dados.js`.
 - `node ferramentas/dificuldade.js`: confere tudo de uma vez (fases, metas e desafios, cerca de 10 min) e aponta ERRO quando algo sai dos limites: fase que o jogador bom vence menos de 55% (chefe 45%), meta impossível, desafio difícil demais. AVISO marca fase ou meta fácil demais. `--rapido` dá uma olhada com menos partidas.
 - `js/metas.js`: metas de cada fase. Os números saem de partidas simuladas; `node ferramentas/balanco-metas.js [partidas] [fases] [semente]` mostra quantas vitórias cumprem cada meta.
-- `js/tesouro.js`: gemas, baús e equipamentos (regras); `js/arte-tesouro.js`: os desenhos deles em SVG.
+- `js/tesouro.js`: gemas, baús e equipamentos (regras): três vagas por herói (arma, armadura e amuleto), peças de 3 raridades com nível 1 a 5 (peça igual sobe o nível), loja de compra e melhora com ouro; baús dão 1, 2 ou 3 peças; `js/arte-tesouro.js`: os desenhos deles em SVG.
 - `js/desafios.js`: desafios do dia (sorteados pela data) e as nove regras em `REGRAS`. `node ferramentas/balanco-desafios.js [dias] [regra…]` mede a taxa de vitória de cada uma; `node tests/desafios.mjs` joga as nove no Chrome.
 - `js/semana.js`: presente diário (ciclo de 7 dias).
 - `npm test` também confere que nenhuma fase ou desafio tem obstáculos fechando a passagem até os monstros.

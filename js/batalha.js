@@ -7,14 +7,14 @@ export const HEROI = 0, MONSTRO = 1, CHEIA = 100; // CHEIA: energia para usar o 
 const CRESCE = .12;
 export const atributo = (base, nivel) => Math.round(base * (1 + CRESCE * (nivel - 1)));
 
-function disco(b, tipo, time, x, y, nivel, extra = null) { // extra: bônus do equipamento { atq, hp }
+function disco(b, tipo, time, x, y, nivel, extra = null) { // extra: bônus do equipamento { atq, hp, carga }
   const base = time === HEROI ? HEROIS[tipo] : INIMIGOS[tipo];
   const hp = Math.round(atributo(base.hp, nivel) * (1 + (extra?.hp || 0)));
   const d = { id: b.proxId++, tipo, time, x, y, vx: 0, vy: 0, r: base.r, m: base.m, vel: base.vel,
     hp, hpMax: hp, atq: Math.round(atributo(base.atq, nivel) * (1 + (extra?.atq || 0))), efeito: base.efeito || '',
     poder: base.efeito === 'furia' ? base.poder : atributo(base.poder || 0, nivel), raio: base.raio || 0,
     armadura: base.armadura || 0, espinhos: atributo(base.espinhos || 0, nivel), chefe: !!base.chefe, vivo: true, agiu: false,
-    gelo: 0, veneno: 0, escudo: 0, furia: 1, usos: 0, especial: false };
+    gelo: 0, veneno: 0, escudo: 0, furia: 1, usos: 0, especial: false, carga: extra?.carga || 0 };
   b.discos.push(d);
   return d;
 }
@@ -136,7 +136,8 @@ export function armar(b) {
   b.armado = !b.armado;
   return true;
 }
-const carregar = (b, q) => { b.energia = Math.min(CHEIA, b.energia + q * (b.regra?.energia || 1)); };
+// o amuleto do herói lançado enche a barra mais rápido
+const carregar = (b, q) => { const l = b.discos.find(x => x.id === b.lancado); b.energia = Math.min(CHEIA, b.energia + q * (b.regra?.energia || 1) * (1 + (l?.time === HEROI ? l.carga : 0))); };
 const massa = d => d.especial && d.efeito === 'forte' ? d.m * 4 : d.m;
 
 function usarEspecial(b, d) {

@@ -224,6 +224,7 @@ test('IA escolhe jogada válida', () => {
 });
 test('progresso: prêmio, treino, troca e dado salvo estragado', () => {
   const p = P.novo(), g = P.premiar(p, 2, 1);
+  assert.equal(g.gemas, 3); assert.equal(p.gemas, 3); assert.equal(P.premiar(p, 2, 1).gemas, 1); p.gemas = 0; // 1ª vitória: 3 gemas; repetir: 1
   assert.equal(g.est, 2); assert.equal(g.liberou, 'mago'); assert.equal(p.fase, 3); assert.equal(P.premiar(p, 2, 1).liberou, '');
   const o = p.ouro; assert.ok(P.treinar(p, 'mago')); assert.equal(p.ouro, o - 60);
   P.escalar(p, 0, 'mago'); P.escalar(p, 1, 'mago');
@@ -314,38 +315,60 @@ test('marcas douradas: cabem no campo, longe de tudo; valem todas na mesma jogad
   assert.equal(M.conferir(j, 0)[3], true); assert.equal(M.conferir(b, 0)[3], false);
 });
 
-test('tesouro: baú custa gemas, dá ouro e peça; peça melhor equipa, igual ou pior vira ouro', () => {
+test('tesouro: baú custa gemas, sempre dá peças conforme o nível dele, e peça igual sobe de nível', () => {
   let s = 3; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
-  const p = P.novo();
+  const p = P.novo(); p.niveis.mago = 3;
   assert.equal(T.abrirBau(p, 0, rnd), null, 'sem gemas não abre');
   p.gemas = 30000;
-  const conta = [0, 0, 0], vistos = new Set();
-  for (let k = 0; k < 3; k++) for (let n = 0; n < 400; n++) {
+  const raras = [0, 0, 0], tipos = {}, vistos = new Set();
+  for (let k = 0; k < 3; k++) for (let n = 0; n < 300; n++) {
     const antes = { gemas: p.gemas, ouro: p.ouro, equip: JSON.parse(JSON.stringify(p.equip)) }, r = T.abrirBau(p, k, rnd), b = T.BAUS[k];
     assert.equal(p.gemas, antes.gemas - b.preco);
     assert.ok(r.ouro >= b.ouro[0] && r.ouro <= b.ouro[1]);
-    if (!r.peca) { assert.equal(p.ouro, antes.ouro + r.ouro); continue; }
-    const { heroi, vaga, raridade, nova, venda } = r.peca, era = antes.equip[heroi]?.[vaga] || 0;
-    assert.ok(p.niveis[heroi], 'só herói que o jogador já tem'); vistos.add(heroi);
-    assert.equal(nova, raridade > era);
-    assert.equal(p.equip[heroi][vaga], Math.max(era, raridade), 'nunca piora');
-    assert.equal(p.ouro, antes.ouro + r.ouro + venda); assert.equal(venda, nova ? 0 : T.RARIDADES[raridade - 1].venda);
-    if (k === 2) assert.ok(raridade >= 2, 'baú raro só dá peça rara ou épica');
-    conta[k]++;
+    assert.equal(r.pecas.length, b.itens, 'baú nunca vem só com ouro');
+    let venda = 0;
+    for (const x of r.pecas) {
+      assert.ok(p.niveis[x.heroi], 'só herói que o jogador já tem'); vistos.add(x.heroi); tipos[x.tipo] = (tipos[x.tipo] || 0) + 1;
+      if (k === 2) assert.ok(x.raridade >= 2, 'baú raro só dá peça rara ou épica');
+      raras[k] += x.raridade >= 2; venda += x.venda;
+      const agora = p.equip[x.heroi][x.vaga];
+      assert.ok(agora.r >= x.raridade && agora.n >= 1 && agora.n <= T.NIVEL_PECA);
+    }
+    assert.equal(p.ouro, antes.ouro + r.ouro + venda);
+    for (const h in antes.equip) for (const v in antes.equip[h]) { // nunca piora
+      const a = antes.equip[h][v], d = p.equip[h][v]; assert.ok(d.r > a.r || d.r === a.r && d.n >= a.n, `${h} ${v} piorou`);
+    }
   }
-  assert.ok(conta[0] > 80 && conta[0] < 220 && conta[2] === 400, `peças: ${conta}`);
+  assert.ok(raras[0] / 300 < raras[1] / 600 && raras[1] / 600 < raras[2] / 900 + 1e-9, `raras: ${raras}`);
+  assert.ok(tipos.nova && tipos.subiu && tipos.ouro, JSON.stringify(tipos));
   assert.deepEqual([...vistos].sort(), Object.keys(p.niveis).sort());
-  assert.equal(T.nomeRaridade('Espada', 2), 'rara'); assert.equal(T.nomeRaridade('Arco', 2), 'raro'); assert.equal(T.nomeRaridade('Adagas', 3), 'épicas');
-  // gema: chefe solta 3; os outros, às vezes 1
-  assert.equal(T.gemasDoMonstro(true), 3); assert.equal(T.gemasDoMonstro(false, () => .1), 1); assert.equal(T.gemasDoMonstro(false, () => .9), 0);
+  assert.equal(T.nomeRaridade('Espada', 2), 'rara'); assert.equal(T.nomeRaridade('Arco', 2), 'raro'); assert.equal(T.nomeRaridade('Adagas', 3), 'épicas'); assert.equal(T.nomeRaridade('Armadura', 3), 'épica');
+  // gema: chefe solta 5; os outros, às vezes 1
+  assert.equal(T.gemasDoMonstro(true), 5); assert.equal(T.gemasDoMonstro(false, () => .1), 1); assert.equal(T.gemasDoMonstro(false, () => .9), 0);
 });
-test('equipamento dá mais ataque e vida na batalha, e o save estragado é limpo', () => {
-  const p = P.novo(); p.equip.guerreiro = { arma: 3, escudo: 1 };
+test('tesouro: peça igual sobe de nível até 5, pior ou no máximo vira ouro; loja compra e melhora com ouro', () => {
+  const p = P.novo();
+  assert.deepEqual(T.receber(p, 'guerreiro', 'arma', 1), { heroi: 'guerreiro', vaga: 'arma', raridade: 1, tipo: 'nova', nivel: 1, venda: 0 });
+  for (let n = 2; n <= 5; n++) assert.equal(T.receber(p, 'guerreiro', 'arma', 1).nivel, n);
+  const r = T.receber(p, 'guerreiro', 'arma', 1); assert.equal(r.tipo, 'ouro'); assert.ok(r.maximo); assert.equal(p.ouro, T.RARIDADES[0].venda);
+  assert.equal(T.receber(p, 'guerreiro', 'arma', 2).tipo, 'nova'); assert.deepEqual(p.equip.guerreiro.arma, { r: 2, n: 1 });
+  assert.equal(T.receber(p, 'guerreiro', 'arma', 1).tipo, 'ouro', 'pior vira ouro');
+  assert.ok(Math.abs(T.valor('arma', { r: 1, n: 5 }) - .16) < 1e-9 && Math.abs(T.valor('amuleto', { r: 2, n: 1 }) - .24) < 1e-9);
+  p.ouro = 0; assert.equal(T.comprar(p, 'curandeira', 'escudo'), null, 'sem ouro não compra');
+  p.ouro = 1000; assert.equal(T.comprar(p, 'curandeira', 'escudo').tipo, 'nova'); assert.equal(p.ouro, 1000 - T.RARIDADES[0].compra);
+  assert.equal(T.comprar(p, 'curandeira', 'escudo'), null, 'vaga ocupada: melhora em vez de comprar');
+  assert.equal(T.comprar(p, 'mago', 'arma'), null, 'herói que ainda não chegou');
+  const o = p.ouro; assert.equal(T.melhorar(p, 'curandeira', 'escudo').nivel, 2); assert.equal(p.ouro, o - T.precoMelhora({ r: 1, n: 1 }));
+  p.equip.curandeira.escudo.n = 5; p.ouro = 1e6; assert.equal(T.melhorar(p, 'curandeira', 'escudo'), null, 'nível máximo');
+});
+test('equipamento dá mais ataque, vida e carga do especial na batalha, e o save estragado é limpo', () => {
+  const p = P.novo(); p.equip.guerreiro = { arma: { r: 3, n: 1 }, escudo: { r: 1, n: 1 }, amuleto: { r: 1, n: 3 } };
   const sem = criarBatalha(FASES[0], INICIAL), com = criarBatalha(FASES[0], INICIAL, {}, [], T.bonus(p));
   assert.equal(com.discos[0].atq, Math.round(sem.discos[0].atq * 1.25)); assert.equal(com.discos[0].hpMax, Math.round(sem.discos[0].hpMax * 1.08));
+  assert.ok(Math.abs(com.discos[0].carga - .18) < 1e-9 && sem.discos[0].carga === 0);
   assert.equal(com.discos[1].atq, sem.discos[1].atq, 'quem não tem equipamento fica igual');
-  const v = P.validar({ gemas: -5, equip: { guerreiro: { arma: 9, escudo: 'x' }, inventado: { arma: 2 }, mago: null, arqueira: { arma: 0, escudo: 0 } } });
-  assert.equal(v.gemas, 0); assert.deepEqual(v.equip, { guerreiro: { arma: 3, escudo: 0 } });
+  const v = P.validar({ gemas: -5, equip: { guerreiro: { arma: 9, escudo: 'x' }, inventado: { arma: 2 }, mago: null, arqueira: { arma: 0, escudo: 0 }, ladino: { amuleto: { r: 2, n: 99 } } } });
+  assert.equal(v.gemas, 0); assert.deepEqual(v.equip, { guerreiro: { arma: { r: 3, n: 1 } }, ladino: { amuleto: { r: 2, n: 5 } } }, 'o save antigo vira nível 1');
   assert.equal(P.validar({ gemas: 42 }).gemas, 42); assert.deepEqual(P.novo().equip, {});
 });
 

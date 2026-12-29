@@ -112,7 +112,8 @@ export const REGIOES = [
 const f = (regiao, nome, arena, ini, obs = [], libera = '') => ({ regiao, nome, arena, ini, obs, libera });
 // nível dos monstros: as duas primeiras fases ensinam, depois sobe um pouco a cada uma
 // (da 31 em diante sobe mais devagar: os heróis já estão perto do nível máximo)
-const DIFICULDADE = i => i < 2 ? 1 : 1.2 + Math.min(i, 29) * .47 + Math.max(0, i - 29) * .25;
+// (×1,1 desde a 1.13: vitórias dão mais ouro e os heróis sobem de nível mais rápido)
+const DIFICULDADE = i => i < 2 ? 1 : (1.2 + Math.min(i, 29) * .47 + Math.max(0, i - 29) * .25) * 1.1;
 export const FASES = [
   f(0, 'Clareira das Gosmas', 'patio', [['gosma',130,190],['gosma',270,190],['gosma',200,110]], [['pilar',200,300,30]]),
   f(0, 'Toco do Goblin', 'patio', [['goblin',110,130],['gosma',200,200],['goblin',290,130]], [['pilar',200,320,34]]),

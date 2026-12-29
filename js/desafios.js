@@ -90,10 +90,11 @@ export function gerar(reg, tipos = regrasDoDia(reg.dia)) {
   });
 }
 
+export const GEMAS_DESAFIO = [3, 5, 8]; // gemas da primeira vitória em Fácil, Médio e Difícil
 // Primeira vitória do dia em cada desafio paga o prêmio; depois dá para repetir sem prêmio.
 export function premiar(p, d) {
   const r = p.desafios;
   if (!r || r.dia !== d.dia || r.feitos.includes(d.k)) return 0;
-  r.feitos.push(d.k); p.ouro += d.premio;
+  r.feitos.push(d.k); p.ouro += d.premio; p.gemas = (p.gemas || 0) + GEMAS_DESAFIO[d.k];
   return d.premio;
 }

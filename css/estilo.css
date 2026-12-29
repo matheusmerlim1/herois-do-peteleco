@@ -30,7 +30,9 @@ section:focus,#j-titulo:focus{outline:none;box-shadow:none}
 .bau-card .preco{display:flex;align-items:center;gap:2px;font:400 17px 'Lilita One',sans-serif;margin:0 0 4px}
 .bau-card .arte{height:70px;display:grid;place-items:end center}
 .equip{list-style:none;padding:0;margin:6px 0 2px;display:grid;gap:4px}
-.equip li{display:flex;align-items:center;gap:8px;font-size:15px;line-height:1.2}
+.equip li{display:grid;grid-template-columns:34px 1fr;column-gap:8px;row-gap:6px;align-items:center;font-size:15px;line-height:1.2}
+.equip li>.botao{grid-column:2;justify-self:start;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.botao.mini{min-height:44px;padding:4px 12px;font-size:15px;margin-bottom:6px}
 .equip svg{flex:none}
 .abrindo{display:grid;place-items:center;margin:4px 0}
 .abrindo:not(.aberto) svg{animation:balanca .3s ease-in-out infinite alternate}
@@ -40,6 +42,7 @@ section:focus,#j-titulo:focus{outline:none;box-shadow:none}
 .premio-bau .ganho{font-size:20px;margin:4px 0 8px}
 .item{display:flex;align-items:center;gap:12px;text-align:left;padding:10px;border-radius:12px;border:3px solid var(--tinta);background:#fff8e6;margin-bottom:10px}
 .item.r2{background:#e3f1ff}.item.r3{background:#f3e4ff}
+.item.subiu{box-shadow:0 0 0 4px var(--ouro)}
 .item p{margin:0 0 2px;font-size:16px;line-height:1.25}
 .resultado .gemas,.gemas{display:flex;align-items:center;justify-content:center;gap:4px}
 @media (prefers-reduced-motion:reduce){.abrindo svg{animation:none!important}}
@@ -88,11 +91,11 @@ body:has(#batalha:not([hidden])) #mr-portfolio-btn{display:none}
 #equipe{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:24px;text-align:center;font-weight:800}
 #equipe canvas{width:100%;max-width:84px;display:block;margin:0 auto 2px}
 #lista-herois,#lista-obstaculos{list-style:none;padding:0}
-#lista-herois li{display:grid;grid-template-columns:76px 1fr;gap:4px 14px;padding:14px 0;border-top:2px solid #dcc594}
-#lista-herois canvas{width:76px;height:76px;grid-row:span 2}
+#lista-herois>li{display:grid;grid-template-columns:76px 1fr;gap:4px 14px;padding:14px 0;border-top:2px solid #dcc594}
+#lista-herois>li>canvas{width:76px;height:76px;grid-row:span 2}
 #lista-herois h3{margin:0;font-size:19px;line-height:1.15}
 #lista-herois h3 small{font:800 15px 'Alegreya Sans',sans-serif;color:#6b4a3a}
-#lista-herois .trancado canvas{filter:grayscale(1) brightness(.4)}
+#lista-herois .trancado>canvas{filter:grayscale(1) brightness(.4)}
 .numeros{font-weight:800;font-variant-numeric:tabular-nums}
 .acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
 #lista-obstaculos li{display:flex;align-items:center;gap:12px;padding:5px 0}
