@@ -59,6 +59,14 @@ export const INIMIGOS = {
   nuvem: { nome: 'Nuvem Brava', hp: 58, atq: 12, m: .8, vel: 1.1, r: 29, efeito: 'raio', poder: 7, resumo: 'O raio dela salta para outro herói próximo.' },
   harpia: { nome: 'Harpia', hp: 60, atq: 15, m: .9, vel: 1.25, r: 28, efeito: 'atravessa', resumo: 'Muito veloz, e atravessa seus heróis.' },
   gargula: { nome: 'Gárgula', hp: 84, atq: 19, m: 2.3, vel: .9, r: 34, armadura: .35, resumo: 'De pedra: pancada tira menos. Flecha e explosão passam.' },
+  sapo: { nome: 'Sapo Saltador', hp: 64, atq: 15, m: 1, vel: 1.3, r: 28, efeito: 'atravessa', resumo: 'Muito veloz, e pula por cima dos seus heróis.' },
+  cogumelo: { nome: 'Cogumelo', hp: 70, atq: 11, m: 1.3, vel: .85, r: 30, efeito: 'cura', poder: 22, resumo: 'Solta esporos que curam os monstros que toca.' },
+  jacare: { nome: 'Jacaré', hp: 96, atq: 22, m: 2.5, vel: .95, r: 35, armadura: .35, resumo: 'Couro grosso: pancada tira menos. Flecha e explosão passam.' },
+  bruxa: { nome: 'Bruxa do Brejo', hp: 270, atq: 21, m: 2.8, vel: 1.05, r: 46, chefe: true, efeito: 'divide', filho: 'sapo', resumo: 'Com metade da vida, solta dois sapos.' },
+  toupeira: { nome: 'Toupeira Mineira', hp: 70, atq: 15, m: 1.1, vel: 1.15, r: 28, efeito: 'levanta', resumo: 'Cava um buraco e volta uma vez depois de cair.' },
+  cristalino: { nome: 'Cristalino', hp: 76, atq: 13, m: 1.8, vel: .8, r: 31, espinhos: 5, resumo: 'Cheio de pontas: espeta quem bate nele. Flecha e explosão são seguras.' },
+  robo: { nome: 'Robô de Lata', hp: 72, atq: 13, m: 1.4, vel: 1, r: 30, efeito: 'flecha', poder: 8, resumo: 'Ao tocar um herói, dispara pregos nele e no mais próximo.' },
+  colosso: { nome: 'Colosso de Cristal', hp: 255, atq: 20, m: 3.1, vel: 1, r: 48, chefe: true, armadura: .25, efeito: 'gelo', resumo: 'Cada investida prende um herói no cristal, e a pedra segura parte da pancada.' },
   tita: { nome: 'Titã do Trovão', hp: 260, atq: 21, m: 3, vel: 1.05, r: 47, chefe: true, efeito: 'raio', poder: 8, resumo: 'O raio dele salta por todos os seus heróis.' },
 };
 
@@ -81,6 +89,8 @@ export const ARENAS = {
   recife: [14,60, 80,14, 320,14, 386,60, 386,260, 340,300, 386,340, 386,606, 14,606, 14,340, 60,300, 14,260],
   torre: [110,14, 290,14, 290,90, 386,90, 386,210, 340,210, 340,330, 386,330, 386,606, 14,606, 14,330, 60,330, 60,210, 14,210, 14,90, 110,90],
   piramide: [150,14, 250,14, 386,240, 386,606, 14,606, 14,240],
+  pantano: [60,14, 200,40, 340,14, 386,90, 360,200, 386,300, 386,606, 14,606, 14,300, 40,200, 14,90],
+  mina: [14,14, 386,14, 386,180, 300,240, 386,300, 386,606, 14,606, 14,300, 100,240, 14,180],
   nuvens: [90,14, 310,14, 350,60, 386,110, 386,300, 350,340, 386,380, 386,606, 14,606, 14,380, 50,340, 14,300, 14,110, 50,60],
 };
 export const POSICOES = [[115,500], [285,500], [200,445], [200,555]];
@@ -94,6 +104,8 @@ export const REGIOES = [
   { id: 'recife', nome: 'Recife Afundado' },
   { id: 'deserto', nome: 'Deserto Dourado' },
   { id: 'ceu', nome: 'Ilhas do Trovão' },
+  { id: 'pantano', nome: 'Pântano Nebuloso' },
+  { id: 'mina', nome: 'Minas de Cristal' },
 ];
 
 // ini: [tipo, x, y] · obs: [tipo, x, y, raio] · libera: herói ganho na primeira vitória
@@ -142,4 +154,14 @@ export const FASES = [
   f(7, 'Muralha de Pedra', 'nuvens', [['gargula',130,100],['gargula',270,100],['nuvem',200,55],['nuvem',200,190],['harpia',85,215]], [['cristal',130,310,20],['cristal',270,310,20],['barril',200,270,17]]),
   f(7, 'Olho da Tempestade', 'torre', [['gargula',90,150],['gargula',310,150],['nuvem',200,60],['harpia',200,135],['nuvem',200,215]], [['espinho',115,300,17],['espinho',285,300,17],['barril',200,290,17]]),
   f(7, 'Trono do Titã', 'nuvens', [['tita',200,115],['nuvem',90,215],['harpia',310,215]], [['barril',200,230,17],['pilar',120,325,22],['pilar',280,325,22]]),
+  f(8, 'Margem Lamacenta', 'patio', [['sapo',110,130],['sapo',290,130],['cogumelo',200,75],['jacare',200,195]], [['espinho',200,300,17],['mola',70,330,20],['mola',330,330,20]]),
+  f(8, 'Ponte de Raízes', 'pantano', [['jacare',120,110],['jacare',280,110],['sapo',200,75],['cogumelo',200,200]], [['pilar',120,300,22],['pilar',280,300,22]]),
+  f(8, 'Clareira dos Esporos', 'salao', [['cogumelo',110,120],['cogumelo',290,120],['sapo',200,70],['jacare',200,182],['sapo',200,258]], [['barril',110,335,17],['barril',290,335,17],['mola',200,310,20]]),
+  f(8, 'Lagoa Turva', 'ravina', [['sapo',80,90],['jacare',220,90],['cogumelo',150,190],['sapo',240,205],['jacare',320,230]], [['espinho',150,335,17],['cristal',245,320,20],['espinho',335,335,17]]),
+  f(8, 'Cabana da Bruxa', 'pantano', [['bruxa',200,120],['cogumelo',90,220],['sapo',310,220]], [['barril',200,235,17],['pilar',115,340,22],['pilar',285,340,22]]),
+  f(9, 'Boca da Mina', 'patio', [['toupeira',110,130],['toupeira',290,130],['robo',200,75],['cristalino',200,180],['toupeira',200,245]], [['cristal',110,290,22],['cristal',290,290,22]]),
+  f(9, 'Trilhos Velhos', 'mina', [['robo',100,110],['robo',300,110],['toupeira',200,60],['cristalino',200,170],['toupeira',200,235]], [['barril',200,292,17],['mola',60,420,20],['mola',340,420,20]]),
+  f(9, 'Galeria Brilhante', 'cruz', [['cristalino',150,70],['cristalino',250,70],['toupeira',70,200],['toupeira',330,200],['robo',200,185]], [['barril',200,280,17],['espinho',120,335,16],['espinho',280,335,16]]),
+  f(9, 'Poço Fundo', 'torre', [['robo',90,150],['robo',310,150],['toupeira',200,60],['cristalino',200,135],['toupeira',200,215]], [['espinho',115,300,17],['espinho',285,300,17],['cristal',200,290,20]]),
+  f(9, 'Coração de Cristal', 'mina', [['colosso',200,110],['robo',110,205],['cristalino',290,205]], [['barril',200,230,17],['pilar',120,330,22],['pilar',280,330,22]]),
 ].map((fase, i) => ({ ...fase, nivel: DIFICULDADE(i) }));

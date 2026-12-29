@@ -245,7 +245,7 @@ test('metas: contam derrubadas na mesma jogada, com o especial e no barril; a IA
   const k = clonar(e); k.marca.quedas = 9; k.marca.armadilha = 5; assert.equal(e.marca.armadilha, 1); assert.notEqual(e.marca.quedas, 9);
 });
 test('metas: toda fase tem quatro possíveis e o ouro de cada uma sai uma vez só', () => {
-  assert.equal(FASES.length, 40);
+  assert.equal(FASES.length, 50);
   FASES.forEach((f, i) => {
     const ms = M.metasDaFase(i), obs = new Set(f.obs.map(o => o[0]));
     assert.equal(ms.length, 4);
@@ -275,7 +275,7 @@ test('metas: toda fase tem quatro possíveis e o ouro de cada uma sai uma vez s�
   assert.equal(M.premiarMetas(p, 4, tudo('vitoria')).ouro, 2 * M.premioMeta(4)); // só as que faltavam
   assert.equal(M.premiarMetas(p, 4, { ...tudo('vitoria'), alvos: [] }).ouro, 0); // sem marcas no campo não conta
   assert.deepEqual(P.validar({ metas: [7, 19, -1, 'x', 2.7, 15] }).metas.slice(0, 7), [7, 15, 0, 0, 2, 15, 0]);
-  assert.equal(P.validar({}).metas.length, 40);
+  assert.equal(P.validar({}).metas.length, 50);
   assert.equal(M.premioMeta(0), 30); assert.equal(M.premioMeta(29), 145);
 });
 
@@ -398,7 +398,7 @@ test('cacto espeta quem bate nele e o raio salta entre os heróis (no chefe, por
 });
 test('quem parou na fase 30 continua na 31 com tudo o que tinha', () => {
   const v = P.validar({ ...P.novo(), fase: 30, estrelas: Array(30).fill(3), metas: Array(30).fill(15), ouro: 500 });
-  assert.equal(v.fase, 30); assert.equal(v.estrelas.length, 40); assert.deepEqual([v.estrelas[29], v.estrelas[30], v.metas[29], v.metas[30]], [3, 0, 15, 0]);
+  assert.equal(v.fase, 30); assert.equal(v.estrelas.length, 50); assert.deepEqual([v.estrelas[29], v.estrelas[30], v.metas[29], v.metas[30]], [3, 0, 15, 0]);
 });
 
 test('desafios: três regras diferentes por dia, nenhuma repetida do dia anterior, e lugares variados', () => {

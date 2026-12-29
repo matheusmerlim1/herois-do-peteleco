@@ -1,8 +1,8 @@
 # Heróis do Peteleco
 
 Jogo de celular: arraste o disco de um herói na direção desejada e solte contra os discos dos monstros.
-O disco ricocheteia nas paredes, e cada golpe seguido aumenta o combo. São 40 fases em trilha
-(bosque, cripta, vulcão, pico gelado, castelo, recife, deserto e ilhas do trovão), 8 heróis, 30 monstros (8 chefes) e 5 obstáculos.
+O disco ricocheteia nas paredes, e cada golpe seguido aumenta o combo. São 50 fases em trilha
+(bosque, cripta, vulcão, pico gelado, castelo, recife, deserto, ilhas do trovão, pântano e minas de cristal), 8 heróis, 38 monstros (10 chefes) e 5 obstáculos.
 Todo dia saem 3 desafios novos (fácil, médio e difícil), cada um com uma regra diferente, prêmio maior e nível de time recomendado. Quem abre o jogo todo dia ganha um presente que cresce até o sétimo dia seguido. Cada fase tem 3 metas (combo, rodadas, derrubar 2 numa jogada, especial, armadilha ou vida da equipe) que pagam ouro extra na primeira vez, e a quarta são as marcas douradas sorteadas no campo, que valem se forem pegas todas na mesma jogada. Monstros soltam gemas, que abrem baús (comum, médio e raro) com ouro e equipamentos: arma (+ataque) e escudo (+vida) para cada herói. Arte, sons e regras próprios.
 
 | Herói | Efeito |

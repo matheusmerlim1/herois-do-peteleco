@@ -5,7 +5,7 @@ Textos e respostas para o Play Console. As imagens estão nesta pasta (geradas p
 ## Detalhes do app
 
 - **Nome do app** (até 30): Heróis do Peteleco
-- **Descrição curta** (até 80): Arraste e lance discos de heróis contra monstros em 40 fases e desafios diários.
+- **Descrição curta** (até 80): Arraste e lance discos de heróis contra monstros em 50 fases e desafios diários.
 - **Descrição completa** (até 4000):
 
 ```
@@ -14,7 +14,7 @@ Monte sua equipe de heróis e derrube os monstros com um peteleco!
 Em Heróis do Peteleco, cada herói é um disco. Arraste o dedo na direção do monstro e solte: o disco sai deslizando, bate, empurra e causa dano. Acerte em cheio, aproveite as tabelas nas paredes e use os obstáculos a seu favor.
 
 ★ 40 FASES EM 8 REGIÕES
-Atravesse o Bosque Manso, a Cripta Velha, a Serra de Brasa, o Pico Gelado, o Castelo Sombrio, o Recife Afundado, o Deserto Dourado e as Ilhas do Trovão. Cada fase tem um mapa diferente, com espinhos, molas, barris que explodem e cristais que quebram. No fim de cada região, um chefe espera por você.
+Atravesse o Bosque Manso, a Cripta Velha, a Serra de Brasa, o Pico Gelado, o Castelo Sombrio, o Recife Afundado, o Deserto Dourado, as Ilhas do Trovão, o Pântano Nebuloso e as Minas de Cristal. Cada fase tem um mapa diferente, com espinhos, molas, barris que explodem e cristais que quebram. No fim de cada região, um chefe espera por você.
 
 ★ 8 HERÓIS, CADA UM COM SEU PODER
 Guerreiro, curandeira, arqueira, guardiã, mago, feiticeira do gelo, ladino e barda. Encha a barra de especial e solte poderes como Chuva de Meteoros, Golpe de Titã, Nevasca e Chuva de Cura.

@@ -263,7 +263,8 @@ const FUNDO = { gosma: '#7a3fb0', goblin: '#e0902c', orc: '#d8563a', morcego: '#
   xama: '#8a3fa0', golem: '#e07a3a', diabrete: '#4a3a8a', reigosma: '#8a3fd0', rainha: '#2fa0a8', dragao: '#3a4a9a',
   lobo: '#2a4a9a', boneco: '#2f8fe0', cavaleiro: '#8a3a6a', besteiro: '#e0a83a', yeti: '#1f3fa0', reisombrio: '#c03a7a',
   caranguejo: '#2fb0d0', aguaviva: '#2a5ad0', baiacu: '#1fa8b0', kraken: '#1f6fa8',
-  escorpiao: '#2f9a8a', mumia: '#7a4ab0', cacto: '#e8782c', farao: '#1f4fb0', nuvem: '#3a52b8', harpia: '#f0a83c', gargula: '#7a4a9a', tita: '#2a2f7a' };
+  escorpiao: '#2f9a8a', mumia: '#7a4ab0', cacto: '#e8782c', farao: '#1f4fb0', nuvem: '#3a52b8', harpia: '#f0a83c', gargula: '#7a4a9a', tita: '#2a2f7a',
+  sapo: '#e0702c', cogumelo: '#2a8a6a', jacare: '#c0a02c', bruxa: '#2f7a3a', toupeira: '#3a7ab8', cristalino: '#7a3ab0', robo: '#d8563a', colosso: '#1f8a9a' };
 
 export const ARO = { r: 89, w: 11 };
 const ARO_COR = { heroi: ['#7cf03c', '#35b03a'], monstro: ['#ff4a4a', '#b8183c'] };
@@ -350,6 +351,8 @@ const CORES = [
   { fora: '#1f7a94', fora2: '#17627a', tufo: '#5fd0d8', chao: '#f0dcb0', chao2: '#e0c690', pedra: '#6f98a6', pedra2: '#c6e0e6', sombra: '#36586a' },
   { fora: '#dba544', fora2: '#c48a34', tufo: '#f6d684', chao: '#f5dda6', chao2: '#e3c283', pedra: '#c98f4a', pedra2: '#f2cd90', sombra: '#7a4a24' },
   { fora: '#6f92e4', fora2: '#5476cc', tufo: '#dbe7ff', chao: '#e2e5f7', chao2: '#c6cbea', pedra: '#8a86c9', pedra2: '#dcdafc', sombra: '#4a4590' },
+  { fora: '#4a6a3a', fora2: '#3a5530', tufo: '#8fbf5a', chao: '#b8b27a', chao2: '#a09a62', pedra: '#6a7a5a', pedra2: '#a8b88a', sombra: '#2f3a26' },
+  { fora: '#4a3a5a', fora2: '#3a2c48', tufo: '#7ae0ff', chao: '#b0a090', chao2: '#9a8a7a', pedra: '#6a5a70', pedra2: '#a090b0', sombra: '#2a2030' },
 ];
 const sorteio = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 const contorno = pol => { const q = new Path2D(); for (let i = 0; i < pol.length; i += 2) q.lineTo(pol[i], pol[i + 1]); q.closePath(); return q; };
@@ -410,6 +413,15 @@ export function cenario(c, regiao, pol, area, semente) {
     for (let i = 0; i < 9; i++) { const x = 30 + r() * 340, y = 30 + r() * 560; c.globalAlpha = .55; bola(c, '#ffffff', x, y, 26, 9); bola(c, '#ffffff', x + 14, y - 6, 16, 8); c.globalAlpha = 1; }
     for (let i = 0; i < 6; i++) { const x = 40 + r() * 320, y = 40 + r() * 530; traco(c, 'rgba(110,104,190,.45)', 3, `M${x} ${y}l-7 12h9l-6 13`); }
   }
+  if (regiao === 8) for (let i = 0; i < 11; i++) { // poças de lama e folhas de vitória-régia
+    const x = 30 + r() * 340, y = 30 + r() * 560; c.globalAlpha = .45; bola(c, '#6f6a3a', x, y, 24, 10); c.globalAlpha = 1;
+    if (r() < .5) { bola(c, '#4f9a3c', x + 8, y - 2, 8, 5, 1.2); traco(c, '#2f6a2c', 1.6, `M${x + 8} ${y - 2}l6-3`); }
+  }
+  if (regiao === 9) { // trilhos da mina e pedrinhas de cristal
+    for (let y = 4; y < 620; y += 26) traco(c, 'rgba(90,60,40,.4)', 6, `M160 ${y}H240`);
+    traco(c, 'rgba(70,70,90,.55)', 4, 'M170 0V620M230 0V620');
+    for (let i = 0; i < 8; i++) { const x = 30 + r() * 340, y = 30 + r() * 560; p(c, r() < .5 ? '#7ae0ff' : '#c79bff', `M${x} ${y - 7}l5 7l-5 7l-5-7Z`, 1.2); }
+  }
   // poça de luz no meio, penumbra nos cantos e sombra do muro de cima e da esquerda
   let g = c.createRadialGradient(170, 250, 40, 200, 310, 380); g.addColorStop(0, 'rgba(255,248,208,.36)'); g.addColorStop(.45, 'rgba(255,248,208,0)'); g.addColorStop(1, 'rgba(48,12,62,.5)');
   c.fillStyle = g; c.fillRect(0, 0, 400, 620);
@@ -461,13 +473,13 @@ function pintarObstaculo(c, tipo, r, regiao) {
     bola(c, k.sombra, 0, 4, r, r, 2.4); bola(c, k.pedra, 0, 0, r, r, 2.4);
     for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; traco(c, T, 1.4, `M${Math.cos(a) * r * .74} ${Math.sin(a) * r * .74}L${Math.cos(a) * r * .97} ${Math.sin(a) * r * .97}`); }
     bola(c, k.pedra2, 0, -1, r * .74, r * .74, 1.3);
-    if (regiao === 0) { bola(c, '#2f6b2c', 0, 0, r * .6, r * .56, 1.3); for (const [a, b, s] of [[-.2, .16, .27], [.24, .12, .26], [.02, -.18, .3], [-.22, -.12, .2]]) { bola(c, '#4f9a3c', a * r, b * r, r * s, r * s, .9); bola(c, '#a6dc6a', (a - .07) * r, (b - .09) * r, r * s * .42); } }
+    if (regiao === 0 || regiao === 8) { bola(c, '#2f6b2c', 0, 0, r * .6, r * .56, 1.3); for (const [a, b, s] of [[-.2, .16, .27], [.24, .12, .26], [.02, -.18, .3], [-.22, -.12, .2]]) { bola(c, '#4f9a3c', a * r, b * r, r * s, r * s, .9); bola(c, '#a6dc6a', (a - .07) * r, (b - .09) * r, r * s * .42); } }
     else if (regiao === 1) { // caveira entalhada
       bola(c, k.sombra, 0, -r * .06, r * .4, r * .36); p(c, k.sombra, `M${-r * .2} ${r * .2}h${r * .4}v${r * .22}h${-r * .4}Z`, 0);
       bola(c, k.pedra2, -r * .16, -r * .04, r * .11, r * .13); bola(c, k.pedra2, r * .16, -r * .04, r * .11, r * .13);
     } else if (regiao === 3) { bola(c, '#f6fcff', 0, -r * .06, r * .62, r * .56, 1.3); bola(c, '#cfe6f3', r * .12, r * .12, r * .34, r * .26);
     } else if (regiao === 5) { bola(c, '#ff8f9a', 0, 0, r * .6, r * .56, 1.3); for (const [a, b] of [[-.25, -.2], [.2, -.24], [.05, .2], [-.22, .16], [.28, .12]]) bola(c, '#ffd1d5', a * r, b * r, r * .1);
-    } else if (regiao === 4) { p(c, '#8d2bb8', `M0 ${-r * .5}L${r * .4} 0L0 ${r * .46}L${-r * .4} 0Z`, 1.4); p(c, '#dd9bff', `M0 ${-r * .4}L${-r * .28} 0L0 ${r * .04}Z`, 0);
+    } else if (regiao === 4 || regiao === 9) { p(c, '#8d2bb8', `M0 ${-r * .5}L${r * .4} 0L0 ${r * .46}L${-r * .4} 0Z`, 1.4); p(c, '#dd9bff', `M0 ${-r * .4}L${-r * .28} 0L0 ${r * .04}Z`, 0);
     } else { const d = `M${-r * .45} ${-r * .25}l${r * .35} ${r * .2}l${r * .08} ${r * .4}l${r * .4} ${r * .1}`; traco(c, 'rgba(255,120,30,.35)', 9, d); traco(c, '#ff7a1e', 4, d); traco(c, '#ffe08a', 1.6, d); }
   } else if (tipo === 'mola') {
     bola(c, '#7a1420', 0, 4, r, r, 2.4); bola(c, '#e8432f', 0, 0, r, r, 2.4); bola(c, '#fff1d6', 0, -1, r * .72, r * .72, 1.2); bola(c, '#e8432f', 0, -2, r * .46, r * .46, 1.2);
@@ -537,4 +549,8 @@ const ENFEITE = [
    `${chao}<path d="M-28 4L0-48L28 4Z" fill="#e8b95c" ${L}/><path d="M0-46L27 3H8Z" fill="#a86f2c"/><path d="M-18-14H6M-10-28H3M-24-2H9" fill="none" stroke="#a86f2c" stroke-width="2.4" stroke-linecap="round"/>`],
   [`<ellipse cx="4" cy="4" rx="24" ry="5" fill="#1a0820" opacity=".22"/><path d="M-20-8C-32-10-28-28-16-26C-14-42 10-42 12-28C26-32 32-10 18-8Z" fill="#ffffff" ${L}/><path d="M18-9C28-12 26-26 14-25C16-16 4-12-16-12L-18-9Z" fill="#b9c9f2"/><path d="M2-8L-7 6H1L-3 18L12 1H4L9-8Z" fill="#ffd23c" ${L}/>`,
    `<ellipse cx="3" cy="4" rx="18" ry="5" fill="#1a0820" opacity=".25"/><path d="M-20-22H20L10-4L0 4L-10-4Z" fill="#8a86c9" ${L}/><path d="M19-21L9-4L0 3L4-20Z" fill="#4a4590"/><path d="M-24-22C-22-32 22-32 24-22Z" fill="#7cc860" ${L}/><path d="M-6-28V-52H6V-28Z" fill="#dcdafc" ${L}/><path d="M-10-52H10V-58H-10Z" fill="#dcdafc" ${L}/>`],
+  [`${chao}<path d="M-8 4C-10-20-6-40-4-56M4 4C6-18 10-34 14-48M-2 4C-2-16 0-30 2-40" fill="none" stroke="${T}" stroke-width="7" stroke-linecap="round"/><path d="M-8 4C-10-20-6-40-4-56M4 4C6-18 10-34 14-48M-2 4C-2-16 0-30 2-40" fill="none" stroke="#6a9a3a" stroke-width="3.5" stroke-linecap="round"/><path d="M-7-60Q-4-72-1-60V-46Q-4-42-7-46Z" fill="#8a4a2a" ${L}/><path d="M11-52Q14-64 17-52V-40Q14-36 11-40Z" fill="#8a4a2a" ${L}/>`,
+   `${chao}<path d="M-6 4V-14H6V4Z" fill="#fff0d0" ${L}/><path d="M-22-12C-22-36 22-36 22-12Z" fill="#e8443a" ${L}/><circle cx="-9" cy="-22" r="4" fill="#fff6e6"/><circle cx="8" cy="-26" r="3.5" fill="#fff6e6"/><circle cx="14" cy="-16" r="2.5" fill="#fff6e6"/>`],
+  [`${chao}<path d="M-18 4L-14-24L-6-30L-2 4Z" fill="#7ae0ff" ${L}/><path d="M-4 4L0-48L10-40L12 4Z" fill="#b07ae8" ${L}/><path d="M10 4L16-20L24-14L22 4Z" fill="#7ae0ff" ${L}/><path d="M0-44L3 2H-1Z" fill="#e6ccff"/>`,
+   `${chao}<path d="M-16-24L-10-36L0-30L8-40L16-24Z" fill="#ffd23c" ${L}/><path d="M-22-24H22L18 0H-18Z" fill="#7a6a5a" ${L}/><circle cx="-11" cy="2" r="6" fill="#3a3448" ${L}/><circle cx="11" cy="2" r="6" fill="#3a3448" ${L}/>`],
 ];

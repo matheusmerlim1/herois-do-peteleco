@@ -4,7 +4,7 @@
 |---|---|
 | `herois/` e `monstros/` | **As imagens que o jogo usa.** Só o personagem, com fundo transparente. |
 | `completos/` | O disco inteiro, como aparece no jogo (1024×1024). Só para ver; o jogo não lê daqui. |
-| `folha.png` | Os 38 discos juntos, com os nomes. |
+| `folha.png` | Os 46 discos juntos, com os nomes. |
 
 ## Trocar um desenho
 

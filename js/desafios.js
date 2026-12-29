@@ -6,8 +6,8 @@ import { cabe, alcanca, sortearAlvos } from './batalha.js';
 export const DIFICULDADE = ['Fácil', 'Médio', 'Difícil'];
 const POVO = [['gosma', 'goblin', 'aranha'], ['esqueleto', 'morcego', 'xama'], ['diabrete', 'golem', 'orc'],
   ['lobo', 'boneco', 'xama'], ['cavaleiro', 'besteiro', 'orc'], ['caranguejo', 'aguaviva', 'baiacu'],
-  ['escorpiao', 'mumia', 'cacto'], ['nuvem', 'harpia', 'gargula']];
-const CHEFE = ['reigosma', 'rainha', 'dragao', 'yeti', 'reisombrio', 'kraken', 'farao', 'tita'];
+  ['escorpiao', 'mumia', 'cacto'], ['nuvem', 'harpia', 'gargula'], ['sapo', 'cogumelo', 'jacare'], ['toupeira', 'cristalino', 'robo']];
+const CHEFE = ['reigosma', 'rainha', 'dragao', 'yeti', 'reisombrio', 'kraken', 'farao', 'tita', 'bruxa', 'colosso'];
 const OBS = ['pilar', 'mola', 'espinho', 'barril', 'cristal'];
 
 export const hoje = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

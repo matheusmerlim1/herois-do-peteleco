@@ -71,14 +71,39 @@ janela.addEventListener('click', e => {
 
 // ---------- trilha ----------
 const soltarImagens = e => { for (const cv of e.querySelectorAll('canvas')) cv.width = 0; }; // devolve a memória na hora
+// O chão vira imagem comum, pintada uma vez em pedaços de 600 px. Um SVG grande recortado por viewBox
+// às vezes é pintado fora do lugar no WebView do celular e cobre a tela inteira.
+let chao = null;
+function pintarChao(fundo, alt, largura) {
+  const pedacos = [], dens = Math.min(1.5, devicePixelRatio || 1), w = Math.round(largura * dens), h = Math.round(601 * dens);
+  for (let k = 0; k * 600 < alt; k++) {
+    const cv = el('canvas', { className: 'terreno' }); cv.setAttribute('aria-hidden', 'true');
+    cv.width = 0; cv.style.top = k * 600 + 'px'; cv.dataset.k = k; pedacos.push(cv);
+  }
+  const caixa = el('div', { className: 'chao' }, ...pedacos);
+  const pintar = async cv => {
+    const k = +cv.dataset.k, svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 ${k * 600} 100 601" preserveAspectRatio="none">${fundo}</svg>`;
+    const img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    cv.pronto = true;
+    try { img.src = url; await img.decode(); if (cv.pronto) { cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h); } }
+    catch { cv.pronto = false; /* sem o desenho fica a cor de fundo da trilha */ } finally { URL.revokeObjectURL(url); }
+  };
+  // só os pedaços perto da tela ficam pintados: os longe devolvem a memória
+  const olho = 'IntersectionObserver' in window && new IntersectionObserver(es => {
+    for (const e of es) { const cv = e.target; if (e.isIntersecting && !cv.pronto) pintar(cv); else if (!e.isIntersecting && cv.pronto) { cv.pronto = false; cv.width = 0; } }
+  }, { root: $('#trilha'), rootMargin: '900px 0px' });
+  for (const cv of pedacos) olho ? olho.observe(cv) : pintar(cv);
+  caixa.olho = olho;
+  return caixa;
+}
 function desenharMapa() {
-  const n = FASES.length, alt = pontoMapa(0, n).y + 130, { fundo, enfeites } = mapaSVG(n, alt), mapa = $('#mapa');
-  soltarImagens(mapa);
+  const n = FASES.length, alt = pontoMapa(0, n).y + 130, mapa = $('#mapa'), largura = mapa.clientWidth || Math.min(500, innerWidth);
+  const { fundo, enfeites } = mapaSVG(n, alt), chave = alt + ':' + largura;
+  if (chao?.chave !== chave) { if (chao) { soltarImagens(chao.caixa); chao.caixa.remove(); chao.caixa.olho?.disconnect(); } chao = { chave, caixa: pintarChao(fundo, alt, largura) }; }
+  for (const filho of [...mapa.children]) if (filho !== chao.caixa) { soltarImagens(filho); filho.remove(); }
   mapa.style.height = alt + 'px';
-  // o chão vai em pedaços de 600 px: uma imagem só, de quase 5000 px, o celular às vezes não consegue pintar inteira
-  const pedacos = Array.from({ length: Math.ceil(alt / 600) }, (_, k) =>
-    `<svg class="terreno" aria-hidden="true" viewBox="0 ${k * 600} 100 601" preserveAspectRatio="none" style="top:${k * 600}px">${fundo}</svg>`);
-  mapa.innerHTML = pedacos.join('') + enfeites;
+  if (chao.caixa.parentNode !== mapa) mapa.prepend(chao.caixa);
+  mapa.insertAdjacentHTML('beforeend', enfeites);
   REGIOES.forEach((r, g) => {
     const d = el('div', { className: 'regiao' }, el('span', {}, r.nome));
     d.style.top = pontoMapa(g * 5, n).y + 76 + 'px'; mapa.append(d);
